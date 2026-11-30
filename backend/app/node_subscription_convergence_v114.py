@@ -243,43 +243,23 @@ def _wanted_modern_protocols(
 
 
 def _modern_item_is_usable(ad: Any, db, protocol: str, item: dict[str, Any]) -> bool:
-    """Keep staged central-Exit items without making them customer-visible.
+    """Retain credentials for every non-retired Exit.
 
-    Customer delivery intentionally rejects hidden nodes, but this topology
-    reconciler must NEVER use that presentation rule to erase credential items
-    of an already centrally-owned hidden Exit. The central stage verifies
-    those items separately before publication.
+    This is a persistence predicate, not a delivery predicate. A transient
+    offline node, hidden-node presentation state, or protocol health change
+    must never cause its saved credentials to be discarded when another node
+    is provisioned. Public delivery applies live visibility and health checks
+    separately through account_delivery._delivery_item_is_usable.
     """
     node_id = _item_node_id(ad, item)
     if node_id <= 0:
         return False
     node = db.get(Node, node_id)
-    if (node is None or node.retired_at is not None
-            or node.node_type != NodeType.EXIT
-            or node.status != NodeStatus.ONLINE):
-        return False
-    if node.show_to_users:
-        if not ad._delivery_item_is_usable(db, protocol, item):
-            return False
-    else:
-        from .services.central_runtime_ownership_v1 import is_central_node
-        # A topology scan may check thousands of credentials against the same
-        # hidden Exit. Query its ownership marker once per SQLAlchemy Session,
-        # not once per subscription/protocol item.
-        ownership = db.info.setdefault("_central_hidden_exit_ownership", {})
-        if node_id not in ownership:
-            ownership[node_id] = bool(is_central_node(db, node_id))
-        if not ownership[node_id]:
-            return False
-    cfg = (
-        db.query(NodeProtocolConfig)
-        .filter(
-            NodeProtocolConfig.node_id == node_id,
-            NodeProtocolConfig.protocol == protocol,
-        )
-        .first()
+    return bool(
+        node is not None
+        and node.retired_at is None
+        and node.node_type == NodeType.EXIT
     )
-    return bool(cfg and _enum_value(cfg.status) == "online")
 
 
 def _migration_singbox_worker_running() -> bool:
