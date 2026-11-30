@@ -73,7 +73,7 @@ class ModernCredentialRetentionTests(unittest.TestCase):
     def test_non_exit_node_is_not_preserved(self):
         ad = _ad()
         self.assertFalse(convergence._modern_item_is_usable(
-            ad, _db(node_type=NodeType.INGRESS), "v2ray", self._item()
+            ad, _db(node_type=NodeType.IRAN), "v2ray", self._item()
         ))
 
     def test_missing_node_is_not_preserved(self):
