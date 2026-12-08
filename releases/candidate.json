@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.2",
-  "source_sha": "a53517505daff87cbcc91056acc4f4067d2802db",
+  "version": "1.1.26-rc.4",
+  "source_sha": "17c18e59b3599707dd2cbda5e06d41c71108a0c8",
   "notes": {
-    "fa": "نسخه 1.1.26-rc.2 شامل اصلاح محاسبه مرکزی Sudoku، بازسازی و اعتبارسنجی کامل Runtime Manifest (۱۱۰ فایل)، و حفظ اصلاحات پرداخت، تمدید، مدیریت نودها و پنل است.",
-    "en": "TwinPanel 1.1.26-rc.2 includes the central Sudoku accounting fix, regenerated and fully verified 110-file runtime integrity manifest, and preserves payment, renewal, node-management and panel fixes."
+    "fa": "نسخه 1.1.26-rc.4 شامل اصلاح مدیریت کیف پول نمایندگان با عملیات مستقل افزایش و کسر موجودی، ثبت تراکنش امن و حفظ اصلاحات قبلی پنل است.",
+    "en": "TwinPanel 1.1.26-rc.4 adds explicit reseller wallet credit/debit controls with positive-only amount entry and preserves existing panel fixes."
   }
 }
