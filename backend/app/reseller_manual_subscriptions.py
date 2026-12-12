@@ -203,4 +203,3 @@ def create_manual_reseller_subscription(
         "protocols": normalized_protocols,
         "pricing_model": "usage_pool",
     }
-
