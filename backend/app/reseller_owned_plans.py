@@ -529,4 +529,3 @@ def create_subscription_from_owned_plan(
         "protocols": protocols,
         "pricing_model": "usage_pool",
     }
-
