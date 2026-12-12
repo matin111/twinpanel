@@ -167,4 +167,3 @@ def toggle_subscription_pool_guard(
         "message": "اشتراک فعال شد",
         "pool_exhausted": False,
     }
-
