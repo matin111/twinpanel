@@ -144,4 +144,3 @@ def adjust_reseller_traffic_v2(
         "restored_subscriptions": int(restored.get("restored") or 0),
         "pricing_model": "volume_only",
     }
-
