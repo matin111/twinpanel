@@ -2,16 +2,16 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.3",
+  "version": "1.1.26-rc.4",
   "installable": true,
   "published": true,
-  "released_at": "2026-11-30T15:35:15Z",
+  "released_at": "2026-12-12T12:00:00Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "107e4178a958b029a9bc3a2cda46c373fe3b9329",
+  "source_sha": "34ffdd604d3a6a483edf92e021e9fddb525a800d",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "notes": {
-    "fa": "رفع حذف ناخواستهٔ کانفیگ‌های اشتراک هنگام آفلاین‌شدن موقت نود یا پروتکل؛ نگهداری اطلاعات کانفیگ تا زمان بازگشت نود، با حفظ فیلتر سلامت در زمان تحویل به کاربر.",
-    "en": "Prevents saved subscription credentials from being discarded during transient node or protocol outages; live delivery still applies current visibility and health checks."
+    "fa": "رفع مشکل اتصال اشتراک‌های نمایندگان با موجودی صفر یا منفی؛ ساخت اشتراک حفظ می‌شود اما اتصال مشتری تا شارژ مثبت نماینده قطع می‌ماند. شارژ مجدد فقط اشتراک‌های واجد شرایط را فعال می‌کند.",
+    "en": "Fixes reseller customer access when the actual traffic balance is zero or negative. Subscription creation remains available, but customer connections stay suspended until the reseller is positively recharged; only eligible subscriptions are restored."
   }
 }
