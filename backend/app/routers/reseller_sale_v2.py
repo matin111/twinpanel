@@ -810,4 +810,3 @@ def reseller_sell_subscription_compat(
 legacy_reseller_portal.reseller_sell_subscription = (
     reseller_sell_subscription_compat
 )
-
