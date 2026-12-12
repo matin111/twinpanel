@@ -15,6 +15,7 @@ from app.models import (
 )
 from app.models_reseller import Reseller, ResellerCustomer, ResellerSubscription
 from app.quota_models import QuotaDevice, QuotaNodeCommand, QuotaSession
+from app.reserved_renewal_models import PendingSubscriptionRenewal
 from app.reseller_pool_models import ResellerPoolSuspension
 from app.subscription_override_models import SubscriptionRuntimeOverride
 from app.routers.reseller_admin_v2 import (
@@ -41,7 +42,7 @@ def sample_db():
         Reseller.__table__, ResellerCustomer.__table__,
         ResellerSubscription.__table__, ResellerPoolSuspension.__table__,
         QuotaDevice.__table__, QuotaSession.__table__, QuotaNodeCommand.__table__,
-        SubscriptionRuntimeOverride.__table__,
+        PendingSubscriptionRenewal.__table__, SubscriptionRuntimeOverride.__table__,
     ])
     db = Session(engine)
     db.add_all([
