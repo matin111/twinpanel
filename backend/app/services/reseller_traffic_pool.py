@@ -260,4 +260,3 @@ def restore_reseller_pool_subscriptions(
         row.restored_at = now
 
     return {"restored": restored, "available": max(available, 0)}
-
