@@ -22,11 +22,8 @@ router = APIRouter(
 
 
 def _effective_pool(reseller: Reseller) -> int:
-    return max(
-        int(reseller.traffic_balance_bytes or 0)
-        + int(reseller.traffic_credit_bytes or 0),
-        0,
-    )
+    # Credit is not spendable balance; negative/zero balance suspends access.
+    return max(int(reseller.traffic_balance_bytes or 0), 0)
 
 
 def _owned_subscription(
@@ -170,3 +167,4 @@ def toggle_subscription_pool_guard(
         "message": "اشتراک فعال شد",
         "pool_exhausted": False,
     }
+

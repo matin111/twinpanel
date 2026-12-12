@@ -14,6 +14,9 @@ from app.models import (
     SubscriptionProtocol, SubscriptionStatus, User, UserRole,
 )
 from app.models_reseller import Reseller, ResellerCustomer, ResellerSubscription
+from app.quota_models import QuotaDevice, QuotaNodeCommand, QuotaSession
+from app.reserved_renewal_models import PendingSubscriptionRenewal
+from app.reseller_pool_models import ResellerPoolSuspension
 from app.subscription_override_models import SubscriptionRuntimeOverride
 from app.routers.reseller_admin_v2 import (
     SubscriptionTransferIn, transfer_subscription_to_reseller, reseller_transfer_customers,
@@ -37,7 +40,9 @@ def sample_db():
         Subscription.__table__, SubscriptionNode.__table__,
         SubscriptionProtocol.__table__, ProtocolCredential.__table__,
         Reseller.__table__, ResellerCustomer.__table__,
-        ResellerSubscription.__table__, SubscriptionRuntimeOverride.__table__,
+        ResellerSubscription.__table__, ResellerPoolSuspension.__table__,
+        QuotaDevice.__table__, QuotaSession.__table__, QuotaNodeCommand.__table__,
+        PendingSubscriptionRenewal.__table__, SubscriptionRuntimeOverride.__table__,
     ])
     db = Session(engine)
     db.add_all([
@@ -70,7 +75,7 @@ def test_reseller_transfer_updates_actual_owner_without_vpn_mutation():
     try:
         original = db.get(Subscription, 2816)
         before = (original.traffic_limit_bytes, original.traffic_used_bytes,
-                  original.share_code, original.status, original.plan_id)
+                  original.share_code, original.plan_id)
         first = transfer_subscription_to_reseller(
             3, 2816, SubscriptionTransferIn(customer_user_id=2), db)
         assert first["owner_user_id"] == 2
@@ -78,7 +83,10 @@ def test_reseller_transfer_updates_actual_owner_without_vpn_mutation():
         sub = db.get(Subscription, 2816)
         assert sub.user_id == 2
         assert (sub.traffic_limit_bytes, sub.traffic_used_bytes,
-                sub.share_code, sub.status, sub.plan_id) == before
+                sub.share_code, sub.plan_id) == before
+        # A subscription attached to a reseller with no positive traffic
+        # balance must be suspended even though ownership transfer succeeds.
+        assert sub.status == SubscriptionStatus.SUSPENDED
         link = db.query(ResellerSubscription).filter_by(subscription_id=2816).one()
         assert (link.reseller_id, link.customer_user_id) == (3, 2)
         second = transfer_subscription_to_reseller(

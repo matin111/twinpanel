@@ -159,7 +159,7 @@ def create_manual_reseller_subscription(
         )
 
         reseller.updated_at = now
-        if balance_before + credit <= 0:
+        if balance_before <= 0:
             _suspend_reseller_pool(db, int(reseller.id))
 
         db.commit()
@@ -203,3 +203,4 @@ def create_manual_reseller_subscription(
         "protocols": normalized_protocols,
         "pricing_model": "usage_pool",
     }
+

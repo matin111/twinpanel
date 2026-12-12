@@ -475,7 +475,7 @@ def create_subscription_from_owned_plan(
         )
 
         reseller.updated_at = now
-        if balance_before + credit <= 0:
+        if balance_before <= 0:
             _suspend_reseller_pool(db, int(reseller.id))
 
         if queue_origin is not None:
@@ -529,3 +529,4 @@ def create_subscription_from_owned_plan(
         "protocols": protocols,
         "pricing_model": "usage_pool",
     }
+

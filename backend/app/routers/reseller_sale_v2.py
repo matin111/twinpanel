@@ -28,6 +28,7 @@ from ..services.subscription_factory import (
     PROTOCOL_FIELDS,
     create_subscription_core,
 )
+from ..services.reseller_traffic_pool import _suspend_reseller_pool
 from . import reseller_portal as legacy_reseller_portal
 
 
@@ -684,6 +685,10 @@ def _sale_impl(
                 sell_price_toman=sell_price,
             )
         )
+        # Creation remains allowed, but a nonpositive reseller balance must
+        # never leave a newly created customer's connection live.
+        if current_balance <= 0:
+            _suspend_reseller_pool(db, int(reseller.id))
 
         # Current reseller accounting is volume-based:
         # creation reserves no traffic. Actual usage and
@@ -805,3 +810,4 @@ def reseller_sell_subscription_compat(
 legacy_reseller_portal.reseller_sell_subscription = (
     reseller_sell_subscription_compat
 )
+

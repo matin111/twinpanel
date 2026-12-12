@@ -480,6 +480,9 @@ def transfer_subscription_to_reseller(
         # Real ownership changes in the SAME transaction as reseller mapping.
         # Do not rotate credentials, modify quota/expiry, or run provisioning.
         sub.user_id = customer_id
+        if int(reseller.traffic_balance_bytes or 0) <= 0:
+            from ..services.reseller_traffic_pool import _suspend_reseller_pool
+            _suspend_reseller_pool(db, int(reseller.id))
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -602,3 +605,4 @@ def update_reseller_management(
         "password_changed": bool(payload.owner_password),
         "message": "اطلاعات نمایندگی ذخیره شد",
     }
+

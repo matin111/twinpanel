@@ -1476,6 +1476,12 @@ def reseller_sell_subscription(
 
         db.add(reseller_link)
 
+        # Keep creation available, but immediately suspend the reseller's
+        # pool when its actual traffic balance is not positive.
+        if int(current_traffic_balance or 0) <= 0:
+            from ..services.reseller_traffic_pool import _suspend_reseller_pool
+            _suspend_reseller_pool(db, int(reseller.id))
+
         # Do not deduct reseller traffic on creation.
         # Traffic balance is reduced only by actual usage.
 
@@ -3373,4 +3379,5 @@ def reseller_server_options_v61(
 
 
 # RESELLER_SERVER_OPTIONS_V61_END
+
 
