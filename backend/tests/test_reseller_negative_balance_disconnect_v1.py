@@ -53,4 +53,3 @@ def test_all_reseller_subscription_attachment_paths_suspend_nonpositive_pool():
     assert "if int(current_traffic_balance or 0) <= 0:" in PORTAL
     assert "if reseller and int(reseller.traffic_balance_bytes or 0) <= 0:" in TRIAL
     assert "if int(reseller.traffic_balance_bytes or 0) <= 0:" in TRANSFER
-
