@@ -605,4 +605,3 @@ def update_reseller_management(
         "password_changed": bool(payload.owner_password),
         "message": "اطلاعات نمایندگی ذخیره شد",
     }
-
