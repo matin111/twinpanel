@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.5",
+  "version": "1.1.26-rc.6",
   "installable": true,
   "published": true,
-  "released_at": "2026-12-16T11:57:51Z",
+  "released_at": "2026-12-16T19:31:16Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "5808ab7c0ab19f8a35f21c621d84620eb38fbf72",
+  "source_sha": "f19a55cff2f147e460fb3126f4a8e069462094e8",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.5/twinpanel-1.1.26-rc.5-linux-x86_64.tar.gz",
-    "sha256": "70a14e2684681162d957f093cb11a68c608f5a847c7760e41e5f41f0c3d358db",
-    "size_bytes": 31635491
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.6/twinpanel-1.1.26-rc.6-linux-x86_64.tar.gz",
+    "sha256": "ac6b1ee8a493087855f292c30dbec45ee03cb3227e2d03e0d2fe8fc1a31e0909",
+    "size_bytes": 31643914
   },
   "notes": {
-    "fa": "افزودن امکان تغییر و ابطال لینک عمومی اکانت از پنل اشتراک‌ها و ربات نمایندگی، بدون تغییر رمزها، کانفیگ‌ها، حجم، تاریخ انقضا یا سوابق مصرف.",
-    "en": "Adds account subscription-link rotation in admin subscriptions and the reseller Telegram bot, revoking previous links without changing credentials, configs, quota, expiry, or usage history."
+    "fa": "رفع خطای حذف و تعلیق اشتراک هنگام تداخل قفل دیتابیس؛ افزودن تلاش مجدد کنترل‌شده برای عملیات هم‌زمان بدون تغییر حجم، تاریخ انقضا، کیف پول یا سوابق مصرف.",
+    "en": "Fixes subscription delete and suspension failures during PostgreSQL row-lock contention with bounded transaction-safe retries, preserving quota, expiry, wallet, and usage history."
   }
 }
