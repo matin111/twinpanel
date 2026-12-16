@@ -4,6 +4,14 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from pathlib import Path
+import sys
+import types
+
+# Import only the focused helper; app/__init__.py bootstraps the whole API.
+package = types.ModuleType("app")
+package.__path__ = [str(Path(__file__).resolve().parents[1] / "app")]
+sys.modules.setdefault("app", package)
 
 from fastapi import HTTPException
 from sqlalchemy.exc import OperationalError
