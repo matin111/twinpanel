@@ -548,6 +548,13 @@ def _subscription_detail_keyboard(
             )
         ])
 
+    rows.append([
+        InlineKeyboardButton(
+            text="♻️ تغییر لینک اکانت",
+            callback_data=f"rsub:rotate:{sub_id}",
+        )
+    ])
+
     rows.extend([
         [
             InlineKeyboardButton(
@@ -847,6 +854,59 @@ def build_router(
             callback.from_user.id,
             edit=True,
         )
+
+
+    @router.callback_query(
+        F.data.startswith("rsub:rotate:")
+    )
+    async def rotate_subscription_link_callback(callback: CallbackQuery):
+        try:
+            sub_id = int(callback.data.rsplit(":", 1)[1])
+        except (TypeError, ValueError):
+            await callback.answer("شناسه اشتراک معتبر نیست", show_alert=True)
+            return
+
+        db = SessionLocal()
+        try:
+            user = _customer(db, reseller_id, callback.from_user.id)
+            if not user:
+                await callback.answer("حساب متصل نیست", show_alert=True)
+                return
+
+            owned = db.query(ResellerSubscription).filter(
+                ResellerSubscription.reseller_id == reseller_id,
+                ResellerSubscription.customer_user_id == user.id,
+                ResellerSubscription.subscription_id == sub_id,
+            ).with_for_update().first()
+            if not owned:
+                await callback.answer("اشتراک پیدا نشد", show_alert=True)
+                return
+
+            sub = db.query(Subscription).filter(
+                Subscription.id == sub_id
+            ).with_for_update().first()
+            if not sub:
+                await callback.answer("اشتراک پیدا نشد", show_alert=True)
+                return
+
+            from .routers.account_delivery import _rotate_share_code, _share_url
+            _rotate_share_code(db, sub)
+            db.commit()
+            db.refresh(sub)
+            new_link = _share_url(db, sub)
+            await callback.answer("لینک جدید ساخته شد؛ لینک قبلی باطل شد")
+            await callback.message.edit_text(
+                "♻️ <b>لینک اکانت تغییر کرد</b>\n\n"
+                "لینک قبلی دیگر معتبر نیست. فقط لینک جدید را استفاده و ارسال کنید.\n\n"
+                f"🔗 لینک جدید:\n<code>{escape(new_link)}</code>",
+                reply_markup=_subscription_detail_keyboard(sub.id, new_link),
+            )
+        except Exception:
+            db.rollback()
+            log.exception("subscription link rotation failed reseller=%s", reseller_id)
+            await callback.answer("تغییر لینک انجام نشد؛ دوباره تلاش کنید", show_alert=True)
+        finally:
+            db.close()
 
 
     @router.callback_query(

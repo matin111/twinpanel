@@ -14,6 +14,8 @@ type SubscriptionLinkDeliveryModalProps={
   onClose:()=>void;
   appOwner?:"admin"|"reseller"|"customer";
   subscriptionId?:number;
+  onRotate?:()=>void;
+  rotating?:boolean;
 };
 
 function absoluteLink(value:string){
@@ -23,7 +25,7 @@ function absoluteLink(value:string){
   try{return new URL(value,window.location.origin).toString();}catch{return value;}
 }
 
-export function SubscriptionLinkDeliveryModal({open,link,reference,loading=false,error="",onClose}:SubscriptionLinkDeliveryModalProps){
+export function SubscriptionLinkDeliveryModal({open,link,reference,loading=false,error="",onClose,appOwner,onRotate,rotating=false}:SubscriptionLinkDeliveryModalProps){
   const {pick}=useI18n();
   const [mounted,setMounted]=useState(false);
   const [copied,setCopied]=useState(false);
@@ -83,6 +85,7 @@ export function SubscriptionLinkDeliveryModal({open,link,reference,loading=false
             <div className="subscription-link-actions">
               <button className={`subscription-link-copy ${copied?"is-copied":""}`} type="button" onClick={()=>void copy()}><span aria-hidden="true">{copied?"✓":"⧉"}</span>{copied?pick("کپی شد","Copied"):pick("کپی لینک","Copy link")}</button>
               <a className="subscription-link-open" href={publicLink} target="_blank" rel="noreferrer"><span aria-hidden="true">↗</span>{pick("باز کردن","Open link")}</a>
+              {appOwner==="admin"&&onRotate&&<button className="subscription-link-open" type="button" disabled={rotating} onClick={onRotate}>{rotating?pick("در حال تغییر...","Rotating..."):pick("♻️ تغییر لینک اکانت","♻️ Rotate account link")}</button>}
             </div>
             <div className="subscription-link-hint"><span aria-hidden="true">✦</span>{pick("همین لینک برای کاربر، نماینده و ادمین یکسان است و همیشه آخرین تنظیمات اشتراک را نمایش می‌دهد.","The same link is used by customer, reseller and admin and always reflects the latest subscription settings.")}</div>
           </div>

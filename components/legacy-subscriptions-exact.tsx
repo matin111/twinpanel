@@ -431,6 +431,24 @@ export function LegacySubscriptionsRuntimePage(){
       if(linkRequestGeneration.current===generation)setLinkModalLoading(false);
     }
   };
+  const rotateSubscriptionLink=async()=>{
+    const id=linkModalId;
+    if(!id||!window.confirm(pick("لینک قبلی فوراً غیرفعال می‌شود و باید لینک جدید را برای کاربر ارسال کنید. ادامه می‌دهید؟","The old link will be revoked immediately. You must send the new link to the customer. Continue?")))return;
+    setLinkModalLoading(true);setLinkModalError("");
+    try{
+      const result=await adminApi.rotateSubscriptionShareLink(id);
+      const url=s(result.subscription_link);
+      if(!url)throw new Error(pick("لینک جدید دریافت نشد","The new link was not returned"));
+      linkCache.current.set(id,url);
+      linkPending.current.delete(id);
+      setLinkModalLink(url);
+      setOk(pick("لینک جدید ساخته شد و لینک قبلی باطل شد","New link created; previous link revoked"));
+    }catch(reason){
+      setLinkModalError(reason instanceof Error?reason.message:String(reason));
+    }finally{
+      setLinkModalLoading(false);
+    }
+  };
   const closeSubscriptionLink=()=>{linkRequestGeneration.current+=1;setLinkModalId(null);setLinkModalLink("");setLinkModalLoading(false);setLinkModalError("");};
   const provision=async()=>{if(!selected)return;setBusy("provision");setError("");try{await adminApi.provisionSubscription(n(selected.id));setConnection(await adminApi.subscriptionConnectionInfo(n(selected.id)));setOk(pick("اطلاعات اتصال ساخته شد","Connection info provisioned"));}catch(reason){setError(reason instanceof Error?reason.message:String(reason));}finally{setBusy("");}};
   const refreshPasswords=async()=>{if(!selected)return;setBusy("passwords");setError("");try{await adminApi.refreshSubscriptionPasswords(n(selected.id));setConnection(await adminApi.subscriptionConnectionInfo(n(selected.id)));setOk(pick("رمز Cisco/L2TP بازسازی شد","Cisco/L2TP password refreshed"));}catch(reason){setError(reason instanceof Error?reason.message:String(reason));}finally{setBusy("");}};
@@ -927,6 +945,8 @@ export function LegacySubscriptionsRuntimePage(){
     <SubscriptionLinkDeliveryModal
       appOwner="admin"
       subscriptionId={linkModalId??undefined}
+      onRotate={rotateSubscriptionLink}
+      rotating={linkModalLoading}
       open={linkModalId!==null}
       link={linkModalLink}
       reference={linkModalId?`MV-${linkModalId}`:""}
