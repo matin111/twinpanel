@@ -3,6 +3,7 @@ from math import ceil
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError
 
 from ..database import get_db
 from ..deps import get_current_user, require_admin
@@ -19,6 +20,7 @@ from ..services.subscription_factory import create_subscription_core
 from ..subscription_enforcement import (
     queue_subscription_enforcement,
 )
+from ..subscription_lock_retry import retry_postgres_lock_conflicts
 
 router = APIRouter(prefix="/v1/subscriptions", tags=["subscriptions"])
 
@@ -374,6 +376,9 @@ def _activation_guard(
         Depends(require_admin)
     ],
 )
+@retry_postgres_lock_conflicts(
+    detail="تعلیق اشتراک به‌دلیل هم‌زمانی عملیات دیتابیس موقتاً انجام نشد؛ چند لحظه بعد دوباره تلاش کنید",
+)
 def suspend_subscription(
     subscription_id: int,
     db: Session = Depends(get_db),
@@ -421,6 +426,10 @@ def suspend_subscription(
         db.commit()
 
     except HTTPException:
+        db.rollback()
+        raise
+
+    except OperationalError:
         db.rollback()
         raise
 
