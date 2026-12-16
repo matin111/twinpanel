@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError
 
 from ..database import get_db
 from ..deps import require_admin
@@ -14,6 +15,7 @@ from ..models import (
 )
 from ..quota_models import QuotaCursor, QuotaDevice, QuotaSession, QuotaUsageEvent
 from ..subscription_enforcement import queue_subscription_enforcement
+from ..subscription_lock_retry import retry_postgres_lock_conflicts
 
 
 router = APIRouter(
@@ -29,6 +31,9 @@ router = APIRouter(
 # Legacy rows already marked CANCELED by the previous soft-delete implementation
 # are deleted without creating a duplicate revoke operation.
 @router.delete("/{subscription_id}")
+@retry_postgres_lock_conflicts(
+    detail="حذف اشتراک به‌دلیل هم‌زمانی عملیات دیتابیس موقتاً انجام نشد؛ چند لحظه بعد دوباره تلاش کنید",
+)
 def hard_delete_subscription(
     subscription_id: int,
     db: Session = Depends(get_db),
@@ -107,6 +112,9 @@ def hard_delete_subscription(
         db.commit()
 
     except HTTPException:
+        db.rollback()
+        raise
+    except OperationalError:
         db.rollback()
         raise
     except Exception as exc:

@@ -7,6 +7,8 @@ on:
       - 'backend/app/routers/__init__.py'
       - 'backend/app/quota_models.py'
       - 'backend/app/subscription_enforcement.py'
+      - 'backend/app/subscription_lock_retry.py'
+      - 'backend/tests/test_subscription_lock_retry_v1.py'
       - '.github/workflows/subscription-hard-delete-v1-smoke.yml'
 
 jobs:
@@ -14,6 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install focused retry-test dependencies
+        run: python -m pip install 'SQLAlchemy==2.0.43' 'fastapi==0.116.1'
+      - name: Verify bounded lock retry behavior
+        working-directory: backend
+        run: PYTHONPATH=. python tests/test_subscription_lock_retry_v1.py -v
       - name: Verify standalone hard-delete contract
         run: |
           python3 - <<'PY'
