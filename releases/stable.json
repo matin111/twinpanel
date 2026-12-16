@@ -2,16 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.4",
+  "version": "1.1.26-rc.5",
   "installable": true,
   "published": true,
-  "released_at": "2026-12-12T12:00:00Z",
+  "released_at": "2026-12-16T11:57:51Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "34ffdd604d3a6a483edf92e021e9fddb525a800d",
+  "source_sha": "5808ab7c0ab19f8a35f21c621d84620eb38fbf72",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
+  "artifact": {
+    "format": "twinpanel-prebuilt-v1",
+    "arch": "x86_64",
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.5/twinpanel-1.1.26-rc.5-linux-x86_64.tar.gz",
+    "sha256": "70a14e2684681162d957f093cb11a68c608f5a847c7760e41e5f41f0c3d358db",
+    "size_bytes": 31635491
+  },
   "notes": {
-    "fa": "رفع مشکل اتصال اشتراک‌های نمایندگان با موجودی صفر یا منفی؛ ساخت اشتراک حفظ می‌شود اما اتصال مشتری تا شارژ مثبت نماینده قطع می‌ماند. شارژ مجدد فقط اشتراک‌های واجد شرایط را فعال می‌کند.",
-    "en": "Fixes reseller customer access when the actual traffic balance is zero or negative. Subscription creation remains available, but customer connections stay suspended until the reseller is positively recharged; only eligible subscriptions are restored."
+    "fa": "افزودن امکان تغییر و ابطال لینک عمومی اکانت از پنل اشتراک‌ها و ربات نمایندگی، بدون تغییر رمزها، کانفیگ‌ها، حجم، تاریخ انقضا یا سوابق مصرف.",
+    "en": "Adds account subscription-link rotation in admin subscriptions and the reseller Telegram bot, revoking previous links without changing credentials, configs, quota, expiry, or usage history."
   }
 }
