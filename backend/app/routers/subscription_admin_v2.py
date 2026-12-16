@@ -34,7 +34,7 @@ from ..subscription_override_models import (
 )
 from ..subscription_plan_schema import ensure_subscription_plan_schema
 from ..reserved_renewal_models import PendingSubscriptionRenewal
-from .account_delivery import public_router as account_delivery_public_router, _share_url
+from .account_delivery import public_router as account_delivery_public_router, _share_url, _rotate_share_code
 from .migration_center_v1 import router as migration_center_v1_router
 from .migration_center_v2 import (
     admin_router as migration_center_v2_admin_router,
@@ -364,6 +364,33 @@ def subscription_share_link(
     if sub is None:
         raise HTTPException(status_code=404, detail="اشتراک پیدا نشد")
     return {"subscription_link": _share_url(db, sub)}
+
+
+@router.post("/{subscription_id}/rotate-share-link")
+def rotate_subscription_share_link(
+    subscription_id: int,
+    db: Session = Depends(get_db),
+):
+    """Rotate the public account URL without touching VPN credentials or quota."""
+    sub = db.query(Subscription).filter(
+        Subscription.id == int(subscription_id)
+    ).with_for_update().first()
+    if sub is None:
+        raise HTTPException(status_code=404, detail="اشتراک پیدا نشد")
+    try:
+        _rotate_share_code(db, sub)
+        db.commit()
+        db.refresh(sub)
+    except Exception:
+        db.rollback()
+        raise
+    return {
+        "ok": True,
+        "subscription_id": int(sub.id),
+        "subscription_link": _share_url(db, sub),
+        "previous_link_revoked": True,
+        "message": "لینک قبلی غیرفعال شد؛ اطلاعات و تنظیمات اکانت حفظ شدند",
+    }
 
 
 @router.post("/{subscription_id}/transfer-user")
