@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.5",
-  "source_sha": "5808ab7c0ab19f8a35f21c621d84620eb38fbf72",
+  "version": "1.1.26-rc.6",
+  "source_sha": "f19a55cff2f147e460fb3126f4a8e069462094e8",
   "notes": {
-    "fa": "افزودن امکان تغییر و ابطال لینک عمومی اکانت از پنل اشتراک‌ها و ربات نمایندگی، بدون تغییر رمزها، کانفیگ‌ها، حجم، تاریخ انقضا یا سوابق مصرف.",
-    "en": "Adds account subscription-link rotation in admin subscriptions and the reseller Telegram bot, revoking previous links without changing credentials, configs, quota, expiry, or usage history."
+    "fa": "رفع خطای حذف و تعلیق اشتراک هنگام تداخل قفل دیتابیس؛ افزودن تلاش مجدد کنترل‌شده برای عملیات هم‌زمان بدون تغییر حجم، تاریخ انقضا، کیف پول یا سوابق مصرف.",
+    "en": "Fixes subscription delete and suspension failures during PostgreSQL row-lock contention with bounded transaction-safe retries, preserving quota, expiry, wallet, and usage history."
   }
 }
