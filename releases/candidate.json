@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.4",
-  "source_sha": "17c18e59b3599707dd2cbda5e06d41c71108a0c8",
+  "version": "1.1.26-rc.5",
+  "source_sha": "5808ab7c0ab19f8a35f21c621d84620eb38fbf72",
   "notes": {
-    "fa": "نسخه 1.1.26-rc.4 شامل اصلاح مدیریت کیف پول نمایندگان با عملیات مستقل افزایش و کسر موجودی، ثبت تراکنش امن و حفظ اصلاحات قبلی پنل است.",
-    "en": "TwinPanel 1.1.26-rc.4 adds explicit reseller wallet credit/debit controls with positive-only amount entry and preserves existing panel fixes."
+    "fa": "افزودن امکان تغییر و ابطال لینک عمومی اکانت از پنل اشتراک‌ها و ربات نمایندگی، بدون تغییر رمزها، کانفیگ‌ها، حجم، تاریخ انقضا یا سوابق مصرف.",
+    "en": "Adds account subscription-link rotation in admin subscriptions and the reseller Telegram bot, revoking previous links without changing credentials, configs, quota, expiry, or usage history."
   }
 }
