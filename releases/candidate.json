@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.6",
-  "source_sha": "f19a55cff2f147e460fb3126f4a8e069462094e8",
+  "version": "1.1.26-rc.7",
+  "source_sha": "d318657caba9914432f62f9ca89d163146e8e209",
   "notes": {
-    "fa": "رفع خطای حذف و تعلیق اشتراک هنگام تداخل قفل دیتابیس؛ افزودن تلاش مجدد کنترل‌شده برای عملیات هم‌زمان بدون تغییر حجم، تاریخ انقضا، کیف پول یا سوابق مصرف.",
-    "en": "Fixes subscription delete and suspension failures during PostgreSQL row-lock contention with bounded transaction-safe retries, preserving quota, expiry, wallet, and usage history."
+    "fa": "اصلاح تغییر رمز و نام کاربری اکانت از پنل مدیریت، پشتیبانی از اشتراک‌های دستی بدون پلن، همگام‌سازی اطلاعات ورود Cisco/L2TP و Naive/ShadowTLS، و نمایش خطای واقعی در صورت همگام‌سازی ناقص به‌جای پیام موفقیت کاذب.",
+    "en": "Fix admin account password and username edits for plan-based and manual subscriptions; synchronize Cisco/L2TP and Naive/ShadowTLS account credentials and report incomplete synchronization instead of false success."
   }
 }
