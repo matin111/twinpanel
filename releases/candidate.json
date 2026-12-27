@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.7",
-  "source_sha": "d318657caba9914432f62f9ca89d163146e8e209",
+  "version": "1.1.26-rc.8",
+  "source_sha": "b35891b0e86caebb213f6076f50034c8bd37ab43",
   "notes": {
-    "fa": "اصلاح تغییر رمز و نام کاربری اکانت از پنل مدیریت، پشتیبانی از اشتراک‌های دستی بدون پلن، همگام‌سازی اطلاعات ورود Cisco/L2TP و Naive/ShadowTLS، و نمایش خطای واقعی در صورت همگام‌سازی ناقص به‌جای پیام موفقیت کاذب.",
-    "en": "Fix admin account password and username edits for plan-based and manual subscriptions; synchronize Cisco/L2TP and Naive/ShadowTLS account credentials and report incomplete synchronization instead of false success."
+    "fa": "رفع خطای ۵۰۳ هنگام تغییر صرفاً رمز اشتراک: ذخیره رمز و کانفیگ‌های وابسته در تراکنش کوتاه، ثبت صف پایدار همگام‌سازی سرورها، حفظ هویت نودها و کانفیگ‌های مستقل و نمایش وضعیت واقعی صف.",
+    "en": "Avoid 503 on password-only edits using a short transactional credential update and durable targeted server synchronization, preserving existing node identities and independent configurations."
   }
 }
