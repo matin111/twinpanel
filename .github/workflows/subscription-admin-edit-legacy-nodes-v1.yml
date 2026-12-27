@@ -7,6 +7,8 @@ on:
       - 'backend/app/routers/subscription_admin_edit_fast_v1.py'
       - 'backend/app/routers/subscription_protocol_lifecycle_v3.py'
       - 'backend/tests/test_subscription_credential_edit_v1.py'
+      - 'backend/app/services/admin_password_rotation_v2.py'
+      - 'backend/app/services/account_enforcement_v2.py'
       - '.github/workflows/subscription-admin-edit-legacy-nodes-v1.yml'
   pull_request:
     paths:
@@ -14,6 +16,8 @@ on:
       - 'backend/tests/test_subscription_admin_edit_existing_nodes_v1.py'
       - 'backend/app/routers/subscription_protocol_lifecycle_v3.py'
       - 'backend/tests/test_subscription_credential_edit_v1.py'
+      - 'backend/app/services/admin_password_rotation_v2.py'
+      - 'backend/app/services/account_enforcement_v2.py'
       - '.github/workflows/subscription-admin-edit-legacy-nodes-v1.yml'
   workflow_dispatch:
 

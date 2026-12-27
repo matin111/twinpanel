@@ -61,3 +61,35 @@ def test_lifecycle_handles_manual_and_shared_login_retry():
     assert "not (same_plan and node_id in old_target_node_ids)" in code
     assert 'shared_login_changed = username_changed or password_changed or "account_password" in payload' in code
     assert "if shared_login_changed and protocol in SUBSCRIPTION_BOUND_SINGBOX_PROTOCOLS:" in code
+
+
+def test_password_only_rotation_has_durable_queue_and_no_ssh():
+    path = ROOT.parent / "services" / "admin_password_rotation_v2.py"
+    code = path.read_text(encoding="utf-8")
+    ast.parse(code)
+    assert 'command_type="restore_subscription"' in code
+    assert "sub.account_password_encrypted = password" in code
+    assert "ssh_connect" not in code
+    assert "persist_password_rotation(" in FAST.read_text(encoding="utf-8")
+
+
+def test_rotation_preserves_unrelated_shadowtls_inner_password():
+    import json
+    path = ROOT.parent / "services" / "admin_password_rotation_v2.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+              and node.name == "rotate_delivery_item")
+    ns = {"json": json}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(path), "exec"), ns)
+    outer = {"type": "shadowtls", "password": "old", "tls": {"enabled": True}}
+    inner = {"type": "shadowsocks", "password": "independent"}
+    item = {"username": "node-alias", "outbound": outer,
+            "config": json.dumps({"outbounds": [inner, outer]})}
+    updated = ns["rotate_delivery_item"](item, "shadowtls", "new-password")
+    assert updated["username"] == "node-alias"
+    assert updated["outbound"]["password"] == "new-password"
+    assert updated["outbound"]["tls"] == outer["tls"]
+    assert json.loads(updated["config"])["outbounds"][0] == inner
+    assert json.loads(updated["config"])["outbounds"][1]["password"] == "new-password"
+    assert item["outbound"]["password"] == "old"
+    assert ns["rotate_delivery_item"]({"username": "alias", "password": "old"}, "cisco", "new") == {"username": "alias", "password": "new"}

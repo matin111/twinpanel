@@ -214,7 +214,7 @@ export function LegacySubscriptionsRuntimePage(){
 
   const act=async(key:string,label:string,fn:()=>Promise<unknown>,close=false)=>{
     if(busy)return;setBusy(key);setError("");setOk("");
-    try{await fn();setOk(label);if(close&&key==="edit"){setModal(null);void load(true);}else{await load(true);if(close)setModal(null);}}catch(reason){setError(reason instanceof Error?reason.message:String(reason));}finally{setBusy("");}
+    try{const result=await fn();const editResult=key==="edit"&&result&&typeof result==="object"?result as RuntimeRow:null;setOk(editResult?.credential_change===true&&editResult.queued===true?pick("رمز در پنل ذخیره شد؛ همگام‌سازی سرورها در صف است","Password saved in panel; server sync queued"):label);if(close&&key==="edit"){setModal(null);void load(true);}else{await load(true);if(close)setModal(null);}}catch(reason){setError(reason instanceof Error?reason.message:String(reason));}finally{setBusy("");}
   };
 
   const planDraft=(plan:RuntimeRow|undefined)=>({
@@ -275,7 +275,7 @@ export function LegacySubscriptionsRuntimePage(){
     const originalDays=n(selected.activation_duration_days)>0?String(Math.trunc(n(selected.activation_duration_days))):"";
     const durationChanged=draft.duration_days.trim()!==originalDays;
     const credentialEdit=Boolean(draft.password.trim()||(draft.username.trim()&&draft.username.trim()!==s(selected.account_username)));
-    void act("edit",credentialEdit?pick("اطلاعات اکانت ذخیره و همگام شد","Account credentials saved and synced"):pick("تنظیمات ذخیره شد؛ همگام‌سازی کانفیگ‌ها در صف است","Settings saved; config sync queued"),()=>adminApi.editSubscription(n(selected.id),{
+    void act("edit",credentialEdit?pick("اطلاعات اکانت ذخیره شد","Account credentials saved"):pick("تنظیمات ذخیره شد؛ همگام‌سازی کانفیگ‌ها در صف است","Settings saved; config sync queued"),()=>adminApi.editSubscription(n(selected.id),{
       plan_id:draft.plan_id||null,
       traffic_gb:traffic??0,
       reset_usage:editResetUsage,

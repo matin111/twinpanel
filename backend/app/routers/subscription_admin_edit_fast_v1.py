@@ -316,8 +316,48 @@ async def admin_edit_subscription_fast_v1(
                     override.duration_unlimited = True
 
 
-    # Only credential edits wait for confirmed synchronization; normal
-    # protocol/limit edits retain the fast desired-state path.
+    # A password-only rotation must not replay all protocol provisioning
+    # over the HTTP connection (gateway timeout / DB lock contention).
+    # Persist the account secret, stored delivery and durable per-node
+    # enforcement commands together. No SSH while holding this transaction.
+    if password_changed and not username_changed and same_plan and set(desired_node_ids) == set(old_node_ids):
+        current_protocols = {
+            str(row[0]).strip().lower()
+            for row in db.query(SubscriptionProtocol.protocol)
+            .filter(SubscriptionProtocol.subscription_id == int(sub.id)).all()
+        }
+        if current_protocols == set(protocols):
+            from ..services.admin_password_rotation_v2 import persist_password_rotation
+            try:
+                persist_account_limits()
+                sub.traffic_limit_bytes = _resolve_traffic_limit_bytes(sub, payload)
+                if reset_usage or new_duration_days is not None or expiry_sent:
+                    restore_after_period_change(db, sub, was_exhausted=was_exhausted)
+                count = persist_password_rotation(
+                    db, sub, protocols, desired_node_ids,
+                    str(payload["account_password"]).strip(),
+                )
+                _commit_admin_edit(db)
+                return {
+                    "ok": True, "queued": bool(count), "credential_change": True,
+                    "subscription_id": int(subscription_id),
+                    "commands_created": count,
+                    "message": "رمز در پنل ذخیره شد؛ همگام‌سازی سرورها در صف است" if count else "رمز اکانت در پنل ذخیره شد",
+                }
+            except OperationalError as exc:
+                db.rollback()
+                if _is_retryable_lock_timeout(exc):
+                    raise HTTPException(
+                        status_code=503,
+                        detail="ثبت تغییرات به‌دلیل هم‌زمانی عملیات انجام نشد؛ دوباره تلاش کنید",
+                        headers={"Retry-After": "2"},
+                    ) from exc
+                raise
+            except Exception:
+                db.rollback()
+                raise
+
+    # Combined identity or topology edits retain the historical path.
     if username_changed or password_changed:
         if not requested_username:
             normalized_payload.pop("account_username", None)

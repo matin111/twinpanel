@@ -777,6 +777,21 @@ async def _execute_command(command: dict[str, Any]) -> None:
                     else:
                         raise RuntimeError(f"unsupported command type: {command_type}")
             else:
+                # Password rotation must preserve the exact node-local
+                # username installed by bulk migration, not create a second login.
+                if (
+                    command.get("reason") == "admin_password_rotation_v2"
+                    and protocol in {"openconnect", "l2tp"}
+                ):
+                    from types import SimpleNamespace
+                    item = _classic_item_for_node(credential, node_id)
+                    username = str(item.get("username") or "").strip()
+                    if not username:
+                        raise RuntimeError("node-local account identity is unavailable")
+                    credential = SimpleNamespace(
+                        protocol=credential.protocol, is_active=credential.is_active,
+                        username=username, secret_encrypted=credential.secret_encrypted,
+                    )
                 result_code = await _execute_classic_command(
                     db=db,
                     conn=conn,
