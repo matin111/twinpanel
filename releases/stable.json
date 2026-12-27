@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.6",
+  "version": "1.1.26-rc.7",
   "installable": true,
   "published": true,
-  "released_at": "2026-12-16T19:31:16Z",
+  "released_at": "2026-12-27T21:33:00Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "f19a55cff2f147e460fb3126f4a8e069462094e8",
+  "source_sha": "d318657caba9914432f62f9ca89d163146e8e209",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.6/twinpanel-1.1.26-rc.6-linux-x86_64.tar.gz",
-    "sha256": "ac6b1ee8a493087855f292c30dbec45ee03cb3227e2d03e0d2fe8fc1a31e0909",
-    "size_bytes": 31643914
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.7/twinpanel-1.1.26-rc.7-linux-x86_64.tar.gz",
+    "sha256": "b225f2420a9e7d2841ba7b4693da02e40c3385ba92783c7e09dbfda359eedfd4",
+    "size_bytes": 31647659
   },
   "notes": {
-    "fa": "رفع خطای حذف و تعلیق اشتراک هنگام تداخل قفل دیتابیس؛ افزودن تلاش مجدد کنترل‌شده برای عملیات هم‌زمان بدون تغییر حجم، تاریخ انقضا، کیف پول یا سوابق مصرف.",
-    "en": "Fixes subscription delete and suspension failures during PostgreSQL row-lock contention with bounded transaction-safe retries, preserving quota, expiry, wallet, and usage history."
+    "fa": "اصلاح تغییر رمز و نام کاربری اکانت از پنل مدیریت، پشتیبانی از اشتراک‌های دستی بدون پلن، همگام‌سازی اطلاعات ورود Cisco/L2TP و Naive/ShadowTLS، و نمایش خطای واقعی در صورت همگام‌سازی ناقص به‌جای پیام موفقیت کاذب.",
+    "en": "Fix admin account password and username edits for plan-based and manual subscriptions; synchronize Cisco/L2TP and Naive/ShadowTLS account credentials and report incomplete synchronization instead of false success."
   }
 }
