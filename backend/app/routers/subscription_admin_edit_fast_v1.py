@@ -95,23 +95,23 @@ async def _reconcile_snapshot_background(subscription_id: int) -> None:
         db.close()
 
 
-async def _legacy_edit_background(subscription_id: int, payload: dict[str, Any]) -> None:
-    db = SessionLocal()
-    try:
-        await admin_edit_subscription_protocol_lifecycle_v3(
-            subscription_id=int(subscription_id),
-            payload=dict(payload),
-            db=db,
+async def _apply_credential_edit(
+    subscription_id: int, payload: dict[str, Any], db: Session,
+) -> dict[str, Any]:
+    """A credential edit is not successful until the lifecycle confirms it.
+
+    Unlike ordinary snapshot edits, never hand a password to an in-memory
+    post-response task. A failed or partial sync must be visible to the admin.
+    """
+    result = await admin_edit_subscription_protocol_lifecycle_v3(
+        subscription_id=int(subscription_id), payload=payload, db=db,
+    )
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=502,
+            detail="همگام‌سازی اطلاعات اکانت روی همه سرورها تأیید نشد؛ ممکن است بخشی از تغییرات اعمال شده باشد. دوباره تلاش کنید",
         )
-    except Exception as exc:
-        db.rollback()
-        print(
-            "TWINPANEL_ADMIN_EDIT_BACKGROUND_LEGACY_FAILED_V1",
-            {"subscription_id": int(subscription_id), "error": str(exc)[:1200]},
-            flush=True,
-        )
-    finally:
-        db.close()
+    return {**result, "queued": False, "credential_change": True}
 
 
 def _invalid_edit_node_ids(
@@ -316,32 +316,30 @@ async def admin_edit_subscription_fast_v1(
                     override.duration_unlimited = True
 
 
-    # Credential rotations need the historical shared-login synchronization.
-    # They still run after the HTTP response so the UI never waits on SSH.
-    if (username_changed or password_changed) and plan is None:
-        raise HTTPException(
-            status_code=422,
-            detail="برای تغییر نام کاربری یا رمز اشتراک دستی، ابتدا یک پلن انتخاب کنید",
-        )
+    # Only credential edits wait for confirmed synchronization; normal
+    # protocol/limit edits retain the fast desired-state path.
     if username_changed or password_changed:
-        persist_account_limits()
-        if reset_usage or new_duration_days is not None or expiry_sent:
-            restore_after_period_change(db, sub, was_exhausted=was_exhausted)
-        _commit_admin_edit(db)
-        background_tasks.add_task(
-            _legacy_edit_background,
-            int(subscription_id),
-            normalized_payload,
-        )
-        return {
-            "ok": True,
-            "queued": True,
-            "subscription_id": int(subscription_id),
-            "node_ids": desired_node_ids,
-            "protocols": protocols,
-            "credential_change": True,
-            "message": "تغییرات ثبت شد؛ بروزرسانی اکانت در پس‌زمینه ادامه دارد",
-        }
+        if not requested_username:
+            normalized_payload.pop("account_username", None)
+        if not password_changed:
+            normalized_payload.pop("account_password", None)
+        try:
+            persist_account_limits()
+            if reset_usage or new_duration_days is not None or expiry_sent:
+                restore_after_period_change(db, sub, was_exhausted=was_exhausted)
+            return await _apply_credential_edit(int(subscription_id), normalized_payload, db)
+        except OperationalError as exc:
+            db.rollback()
+            if _is_retryable_lock_timeout(exc):
+                raise HTTPException(
+                    status_code=503,
+                    detail="ثبت تغییرات به‌دلیل هم‌زمانی عملیات انجام نشد؛ دوباره تلاش کنید",
+                    headers={"Retry-After": "2"},
+                ) from exc
+            raise
+        except Exception:
+            db.rollback()
+            raise
 
     old_protocols = {
         str(row[0]).strip().lower()

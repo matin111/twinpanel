@@ -274,7 +274,8 @@ export function LegacySubscriptionsRuntimePage(){
     const traffic=optionalPositive(draft.traffic_gb);
     const originalDays=n(selected.activation_duration_days)>0?String(Math.trunc(n(selected.activation_duration_days))):"";
     const durationChanged=draft.duration_days.trim()!==originalDays;
-    void act("edit",pick("تنظیمات ذخیره شد؛ همگام‌سازی کانفیگ‌ها در صف است","Settings saved; config sync queued"),()=>adminApi.editSubscription(n(selected.id),{
+    const credentialEdit=Boolean(draft.password.trim()||(draft.username.trim()&&draft.username.trim()!==s(selected.account_username)));
+    void act("edit",credentialEdit?pick("اطلاعات اکانت ذخیره و همگام شد","Account credentials saved and synced"):pick("تنظیمات ذخیره شد؛ همگام‌سازی کانفیگ‌ها در صف است","Settings saved; config sync queued"),()=>adminApi.editSubscription(n(selected.id),{
       plan_id:draft.plan_id||null,
       traffic_gb:traffic??0,
       reset_usage:editResetUsage,

@@ -21,6 +21,7 @@ from ..models import (
 )
 from ..plan_template_selection import plan_template_node_ids
 from ..protocol_account_registry import (
+    ALL_PROTOCOL_KEYS,
     CLASSIC_PLAN_FIELDS,
     normalize_protocols,
     plan_protocols,
@@ -141,6 +142,7 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
 
     from . import account_delivery as ad
     from .modern_account_delivery_v1 import (
+        SUBSCRIPTION_BOUND_SINGBOX_PROTOCOLS,
         _provision_classic_protocol,
         _provision_modern_protocol,
     )
@@ -152,10 +154,12 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
     if user is None:
         raise HTTPException(status_code=404, detail="کاربر پیدا نشد")
 
-    plan_id = int(payload.get("plan_id") or sub.plan_id or 0)
-    plan = db.get(Plan, plan_id)
-    if plan is None:
+    plan_id = int(payload.get("plan_id", sub.plan_id) or 0)
+    plan = db.get(Plan, plan_id) if plan_id else None
+    if plan_id and plan is None:
         raise HTTPException(status_code=404, detail="پلن پیدا نشد")
+    if plan is None and sub.plan_id is not None:
+        raise HTTPException(status_code=422, detail="اشتراک پلن‌دار را نمی‌توان بدون پلن ذخیره کرد")
 
     new_limit = _resolve_traffic_limit_bytes(sub, payload)
     try:
@@ -165,7 +169,7 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
     if not protocols:
         raise HTTPException(status_code=422, detail="حداقل یک پروتکل انتخاب کنید")
 
-    allowed_protocols = set(plan_protocols(db, plan))
+    allowed_protocols = set(plan_protocols(db, plan)) if plan else set(ALL_PROTOCOL_KEYS)
     not_in_plan = [protocol for protocol in protocols if protocol not in allowed_protocols]
     if not_in_plan:
         raise HTTPException(
@@ -173,8 +177,11 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
             detail="این پروتکل‌ها در پلن فعال نیستند: " + ", ".join(not_in_plan),
         )
 
-    allowed_node_ids = plan_template_node_ids(db, int(plan.id))
     old_target_node_ids = _current_exit_node_ids(db, sub.id)
+    allowed_node_ids = plan_template_node_ids(db, int(plan.id)) if plan else list(old_target_node_ids)
+    same_plan = (plan is None and sub.plan_id is None) or (
+        plan is not None and sub.plan_id == int(plan.id)
+    )
     if "node_ids" in payload:
         desired_node_ids = _unique_node_ids(payload.get("node_ids"))
         if not desired_node_ids:
@@ -184,7 +191,13 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
         if not desired_node_ids:
             desired_node_ids = list(allowed_node_ids)
 
-    invalid_nodes = [node_id for node_id in desired_node_ids if node_id not in allowed_node_ids]
+    # Match fast-route validation: existing assignments are grandfathered
+    # on the same plan, but new out-of-plan nodes are never permitted.
+    invalid_nodes = [
+        node_id for node_id in desired_node_ids
+        if node_id not in allowed_node_ids
+        and not (same_plan and node_id in old_target_node_ids)
+    ]
     if invalid_nodes:
         raise HTTPException(
             status_code=422,
@@ -266,7 +279,8 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
 
     username_changed = username != old_username
     password_changed = password != old_password
-    shared_login_changed = username_changed or password_changed
+    # An explicit password resubmission also retries a prior partial sync.
+    shared_login_changed = username_changed or password_changed or "account_password" in payload
 
     provision_errors: list[dict[str, Any]] = []
     created_pairs: list[dict[str, Any]] = []
@@ -275,7 +289,7 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
     restore_commands = 0
 
     try:
-        sub.plan_id = plan.id
+        sub.plan_id = int(plan.id) if plan else None
         sub.traffic_limit_bytes = new_limit
         sub.account_username = username
         sub.account_password_encrypted = password
@@ -326,6 +340,11 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
         for protocol in protocols:
             cred = _credential(db, sub.id, protocol)
             reusable = _reusable_credential(protocol, cred)
+            # These modern protocols use the account password, not an
+            # independent secret. Reusing their old configs would keep the
+            # previous password active after an otherwise successful edit.
+            if shared_login_changed and protocol in SUBSCRIPTION_BOUND_SINGBOX_PROTOCOLS:
+                reusable = False
             previous_items = _filter_credential_items(ad, cred, desired_node_ids) if reusable else []
             previous_node_ids = {
                 int(item.get("node_id") or 0)
@@ -382,7 +401,7 @@ async def admin_edit_subscription_protocol_lifecycle_v3(
 
         if shared_login_changed:
             for protocol in ("cisco", "l2tp"):
-                if protocol not in desired_protocols or protocol in added_protocols:
+                if protocol not in desired_protocols:
                     continue
                 items, errors = await _sync_shared_login(
                     ad=ad,

@@ -1,10 +1,19 @@
 name: Subscription Admin Edit Legacy Nodes V1
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/app/routers/subscription_admin_edit_fast_v1.py'
+      - 'backend/app/routers/subscription_protocol_lifecycle_v3.py'
+      - 'backend/tests/test_subscription_credential_edit_v1.py'
+      - '.github/workflows/subscription-admin-edit-legacy-nodes-v1.yml'
   pull_request:
     paths:
       - 'backend/app/routers/subscription_admin_edit_fast_v1.py'
       - 'backend/tests/test_subscription_admin_edit_existing_nodes_v1.py'
+      - 'backend/app/routers/subscription_protocol_lifecycle_v3.py'
+      - 'backend/tests/test_subscription_credential_edit_v1.py'
       - '.github/workflows/subscription-admin-edit-legacy-nodes-v1.yml'
   workflow_dispatch:
 
@@ -20,5 +29,5 @@ jobs:
         run: python -m pip install --disable-pip-version-check pytest
       - name: Validate backend edit and run regression tests
         run: |
-          python -m py_compile backend/app/routers/subscription_admin_edit_fast_v1.py
-          python -m pytest -q backend/tests/test_subscription_admin_edit_existing_nodes_v1.py
+          python -m py_compile backend/app/routers/subscription_admin_edit_fast_v1.py backend/app/routers/subscription_protocol_lifecycle_v3.py
+          python -m pytest -q backend/tests/test_subscription_admin_edit_existing_nodes_v1.py backend/tests/test_subscription_credential_edit_v1.py
