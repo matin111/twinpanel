@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.7",
+  "version": "1.1.26-rc.8",
   "installable": true,
   "published": true,
-  "released_at": "2026-12-27T21:33:00Z",
+  "released_at": "2026-12-27T22:24:44Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "d318657caba9914432f62f9ca89d163146e8e209",
+  "source_sha": "b35891b0e86caebb213f6076f50034c8bd37ab43",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.7/twinpanel-1.1.26-rc.7-linux-x86_64.tar.gz",
-    "sha256": "b225f2420a9e7d2841ba7b4693da02e40c3385ba92783c7e09dbfda359eedfd4",
-    "size_bytes": 31647659
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.8/twinpanel-1.1.26-rc.8-linux-x86_64.tar.gz",
+    "sha256": "688f26afc13dd544ed2ae85c87847854b82ea9e32cff12adbc74c2a03b21778a",
+    "size_bytes": 31646590
   },
   "notes": {
-    "fa": "اصلاح تغییر رمز و نام کاربری اکانت از پنل مدیریت، پشتیبانی از اشتراک‌های دستی بدون پلن، همگام‌سازی اطلاعات ورود Cisco/L2TP و Naive/ShadowTLS، و نمایش خطای واقعی در صورت همگام‌سازی ناقص به‌جای پیام موفقیت کاذب.",
-    "en": "Fix admin account password and username edits for plan-based and manual subscriptions; synchronize Cisco/L2TP and Naive/ShadowTLS account credentials and report incomplete synchronization instead of false success."
+    "fa": "رفع خطای ۵۰۳ هنگام تغییر صرفاً رمز اشتراک: ذخیره رمز و کانفیگ‌های وابسته در تراکنش کوتاه، ثبت صف پایدار همگام‌سازی سرورها، حفظ هویت نودها و کانفیگ‌های مستقل و نمایش وضعیت واقعی صف.",
+    "en": "Avoid 503 on password-only edits using a short transactional credential update and durable targeted server synchronization, preserving existing node identities and independent configurations."
   }
 }
