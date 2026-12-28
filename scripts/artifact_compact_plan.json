@@ -1,0 +1,263 @@
+{
+  "repository": "matin111/twinpanel",
+  "keep": [
+    {
+      "id": 14655134861,
+      "name": "twinconnect-android-wireguard-debug"
+    },
+    {
+      "id": 14417253225,
+      "name": "twinconnect-android-native-multiprotocol-release-apks"
+    },
+    {
+      "id": 14417625958,
+      "name": "twinconnect-mieru-android-core-binaries"
+    },
+    {
+      "id": 14222257143,
+      "name": "twinconnect-amneziawg-native-aar"
+    },
+    {
+      "id": 14165937212,
+      "name": "TwinConnect-macOS-Reserved-Renewal-Preview"
+    },
+    {
+      "id": 14115954622,
+      "name": "twinconnect-android-clean-v20-apks"
+    },
+    {
+      "id": 14111645021,
+      "name": "twinconnect-android-optimized-apks"
+    }
+  ],
+  "remove": [
+    {
+      "id": 14657041466,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 44790936233,
+      "size": 89830311
+    },
+    {
+      "id": 14655809090,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 44790877875,
+      "size": 89830310
+    },
+    {
+      "id": 14657240480,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 44790843500,
+      "size": 89830313
+    },
+    {
+      "id": 14655888200,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 44790131723,
+      "size": 89830311
+    },
+    {
+      "id": 14425234277,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 44300503720,
+      "size": 89796440
+    },
+    {
+      "id": 14204339161,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 43821944628,
+      "size": 89788821
+    },
+    {
+      "id": 14165452885,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 43724059325,
+      "size": 89762597
+    },
+    {
+      "id": 14105678286,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 43575120237,
+      "size": 89688528
+    },
+    {
+      "id": 14086402288,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 43528250944,
+      "size": 89684130
+    },
+    {
+      "id": 14018518282,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 43386343902,
+      "size": 89676684
+    },
+    {
+      "id": 13987238332,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 43314279790,
+      "size": 82140726
+    },
+    {
+      "id": 13915581805,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 43154420512,
+      "size": 86795208
+    },
+    {
+      "id": 13792852631,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 42876988036,
+      "size": 80933086
+    },
+    {
+      "id": 13730525770,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 42742824952,
+      "size": 80883219
+    },
+    {
+      "id": 13728137578,
+      "name": "twinconnect-android-wireguard-debug",
+      "run": 42738246375,
+      "size": 80874752
+    },
+    {
+      "id": 14417932281,
+      "name": "twinconnect-android-native-multiprotocol-release-apks",
+      "run": 44279989981,
+      "size": 207061855
+    },
+    {
+      "id": 14418146227,
+      "name": "twinconnect-android-native-multiprotocol-release-apks",
+      "run": 44280183731,
+      "size": 207053872
+    },
+    {
+      "id": 14417636281,
+      "name": "twinconnect-android-native-multiprotocol-release-apks",
+      "run": 44279979156,
+      "size": 207061988
+    },
+    {
+      "id": 14414137942,
+      "name": "twinconnect-android-native-multiprotocol-release-apks",
+      "run": 44273119747,
+      "size": 206973604
+    },
+    {
+      "id": 14133615758,
+      "name": "twinconnect-android-native-multiprotocol-release-apks",
+      "run": 43644173759,
+      "size": 98014737
+    },
+    {
+      "id": 14415999847,
+      "name": "twinconnect-mieru-android-core-binaries",
+      "run": 44279989981,
+      "size": 16162152
+    },
+    {
+      "id": 14417186897,
+      "name": "twinconnect-mieru-android-core-binaries",
+      "run": 44280183731,
+      "size": 16162152
+    },
+    {
+      "id": 14416727018,
+      "name": "twinconnect-mieru-android-core-binaries",
+      "run": 44279979156,
+      "size": 16162152
+    },
+    {
+      "id": 14414740051,
+      "name": "twinconnect-mieru-android-core-binaries",
+      "run": 44273070389,
+      "size": 16162152
+    },
+    {
+      "id": 14218337992,
+      "name": "twinconnect-amneziawg-native-aar",
+      "run": 43852907010,
+      "size": 6157099
+    },
+    {
+      "id": 14163947013,
+      "name": "TwinConnect-macOS-Reserved-Renewal-Preview",
+      "run": 43719776800,
+      "size": 20429468
+    },
+    {
+      "id": 14163579336,
+      "name": "TwinConnect-macOS-Reserved-Renewal-Preview",
+      "run": 43719459124,
+      "size": 20427326
+    },
+    {
+      "id": 14163434593,
+      "name": "TwinConnect-macOS-Reserved-Renewal-Preview",
+      "run": 43719601108,
+      "size": 20430171
+    },
+    {
+      "id": 14163755286,
+      "name": "TwinConnect-macOS-Reserved-Renewal-Preview",
+      "run": 43717514045,
+      "size": 20430852
+    },
+    {
+      "id": 14115658158,
+      "name": "twinconnect-android-clean-v20-apks",
+      "run": 43600508663,
+      "size": 98014094
+    },
+    {
+      "id": 14115987846,
+      "name": "twinconnect-android-clean-v20-apks",
+      "run": 43599676299,
+      "size": 98013506
+    },
+    {
+      "id": 14115897855,
+      "name": "twinconnect-android-clean-v20-apks",
+      "run": 43599558934,
+      "size": 98013935
+    },
+    {
+      "id": 14115398739,
+      "name": "twinconnect-android-clean-v20-apks",
+      "run": 43599514954,
+      "size": 98014018
+    },
+    {
+      "id": 14112612358,
+      "name": "twinconnect-android-clean-v20-apks",
+      "run": 43591156126,
+      "size": 123536850
+    },
+    {
+      "id": 14109918609,
+      "name": "twinconnect-android-optimized-apks",
+      "run": 43586142259,
+      "size": 35477643
+    },
+    {
+      "id": 14110647648,
+      "name": "twinconnect-android-optimized-apks",
+      "run": 43586127806,
+      "size": 35477748
+    },
+    {
+      "id": 14110371028,
+      "name": "twinconnect-android-optimized-apks",
+      "run": 43584718794,
+      "size": 35477642
+    },
+    {
+      "id": 14109654436,
+      "name": "twinconnect-android-optimized-apks",
+      "run": 43584731817,
+      "size": 35477665
+    }
+  ]
+}

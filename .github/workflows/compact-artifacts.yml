@@ -1,0 +1,27 @@
+name: Compact retained build artifacts
+on:
+  push:
+    branches: [maintenance/artifact-cleanup-20261228]
+    paths:
+      - '.github/workflows/compact-artifacts.yml'
+      - 'scripts/artifact_compact_plan.json'
+      - 'scripts/compact_artifacts.py'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: artifact-compaction
+  cancel-in-progress: false
+jobs:
+  compact:
+    if: github.repository == 'matin111/twinpanel' && github.ref == 'refs/heads/maintenance/artifact-cleanup-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Compact explicit artifact list and verify retained copies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/compact_artifacts.py
