@@ -1,0 +1,29 @@
+name: TwinPanel old artifact maintenance
+on:
+  push:
+    branches: [maintenance/artifact-cleanup-20261228]
+    paths:
+      - '.github/workflows/maintenance-artifact-cleanup.yml'
+      - 'scripts/prune_twinpanel_artifacts.py'
+      - 'scripts/test_prune_twinpanel_artifacts.py'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: twinpanel-artifact-maintenance
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    if: github.repository == 'matin111/twinpanel' && github.ref == 'refs/heads/maintenance/artifact-cleanup-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify retention and safety rules
+        run: python3 -m unittest discover -s scripts -p test_prune_twinpanel_artifacts.py -v
+      - name: Delete approved old build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/prune_twinpanel_artifacts.py
