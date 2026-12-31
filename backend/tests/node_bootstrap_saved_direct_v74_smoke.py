@@ -162,9 +162,50 @@ def _source_guards() -> None:
     assert positions == sorted(positions)
 
 
+async def _exercise_iran_handshake_profile() -> None:
+    from unittest.mock import AsyncMock, patch
+    from fastapi import HTTPException
+
+    with TemporaryDirectory() as tmp:
+        key = Path(tmp) / "node.key"
+        key.write_text("test-only", encoding="utf-8")
+        access = SimpleNamespace(private_key_path=str(key), ssh_port=22, ssh_username="root")
+        iran = SimpleNamespace(id=2, node_type=NodeType.IRAN, public_ip="198.51.100.2")
+        exit_node = SimpleNamespace(id=5, node_type=NodeType.EXIT, public_ip="203.0.113.5")
+        with patch.object(v74.v63, "_access", return_value=access):
+            with patch.object(v74.asyncssh, "connect", new=AsyncMock(return_value="connected")) as connect:
+                assert await v74._direct_saved_connect(iran, object()) == "connected"
+                connect.assert_awaited_once()
+                options = connect.await_args.kwargs
+                assert options["kex_algs"] == ["curve25519-sha256"]
+                assert options["server_host_key_algs"] == ["ssh-ed25519"]
+                assert options["encryption_algs"] == ["chacha20-poly1305@openssh.com"]
+                assert options["client_keys"] == [str(key)]
+                assert options["connect_timeout"] == options["login_timeout"] == 12
+                connect.reset_mock()
+                assert await v74._direct_saved_connect(exit_node, object()) == "connected"
+                connect.assert_awaited_once()
+                assert "kex_algs" not in connect.await_args.kwargs
+            with patch.object(v74.asyncssh, "connect", new=AsyncMock(side_effect=[
+                    v74.asyncssh.KeyExchangeFailed("no matching algorithm"), "legacy-compatible"
+                ])) as connect:
+                assert await v74._direct_saved_connect(iran, object()) == "legacy-compatible"
+                assert connect.await_count == 2
+                assert "kex_algs" not in connect.await_args.kwargs
+            with patch.object(v74.asyncssh, "connect", new=AsyncMock(side_effect=TimeoutError())) as connect:
+                try:
+                    await v74._direct_saved_connect(iran, object())
+                    raise AssertionError("timeout must not succeed")
+                except HTTPException as exc:
+                    assert "SSH_CONNECTION_TIMEOUT" in exc.detail
+                connect.assert_awaited_once()
+    print("V74_IRAN_COMPACT_HANDSHAKE=PASS")
+
+
 async def main() -> None:
     _source_guards()
     await _exercise_runtime()
+    await _exercise_iran_handshake_profile()
     print("V74_DIRECT_BOUNDED_ASYNCSSH=PASS")
     print("V74_DIRECT_SINGLE_ATTEMPT=PASS")
     print("V74_NATIVE_IRAN_SEQUENTIAL_FALLBACK=PASS")

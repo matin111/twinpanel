@@ -99,18 +99,40 @@ async def _direct_saved_connect(
     if close_read_transaction_before_ssh:
         _close_clean_worker_read_transaction(db)
 
+    options = dict(
+        port=port,
+        username=username,
+        client_keys=[private_key],
+        known_hosts=None,
+        connect_timeout=_DIRECT_TIMEOUT_SECONDS,
+        login_timeout=_DIRECT_TIMEOUT_SECONDS,
+    )
     try:
-        return await asyncssh.connect(
-            host,
-            port=port,
-            username=username,
-            client_keys=[private_key],
-            known_hosts=None,
-            connect_timeout=_DIRECT_TIMEOUT_SECONDS,
-            login_timeout=_DIRECT_TIMEOUT_SECONDS,
-        )
+        # A compact modern algorithm proposal successfully negotiates with
+        # Iran nodes where the broader default handshake can stall.
+        # Keep Exit management unchanged, preserve saved authentication,
+        # and never race multiple connections or retry an authentication error.
+        if node.node_type == NodeType.IRAN:
+            async with asyncio.timeout(_DIRECT_TIMEOUT_SECONDS):
+                try:
+                    return await asyncssh.connect(
+                        host, **options,
+                        kex_algs=["curve25519-sha256"],
+                        server_host_key_algs=["ssh-ed25519"],
+                        encryption_algs=["chacha20-poly1305@openssh.com"],
+                    )
+                except asyncssh.KeyExchangeFailed:
+                    # Compatibility for older nodes with no shared algorithm.
+                    # Both attempts share the original total deadline.
+                    return await asyncssh.connect(host, **options)
+        return await asyncssh.connect(host, **options)
     except asyncio.CancelledError:
         raise
+    except TimeoutError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="اتصال ذخیره‌شده SSH ناموفق بود: SSH_CONNECTION_TIMEOUT",
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=400,

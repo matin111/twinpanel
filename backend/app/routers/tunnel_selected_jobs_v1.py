@@ -209,13 +209,21 @@ async def execute_job(job_id: str) -> None:
             # No raw exception, IP, configuration or SSH output in job status.
             detail = getattr(exc, "detail", None)
             detail_error = str(detail.get("error", "")) if isinstance(detail, dict) else ""
-            detail_message = str(detail.get("message", "")) if isinstance(detail, dict) else ""
+            detail_message = str(detail.get("message", "")) if isinstance(detail, dict) else str(detail or "")
             diagnostic = (detail_error + " " + detail_message + " " + str(type(exc).__name__)).lower()
             if any(marker in diagnostic for marker in (
                 "ssl connection has been closed", "connection already closed",
                 "server closed the connection unexpectedly", "operationalerror",
             )):
                 code = "TUNNEL_CREATE_DB_CONNECTION_LOST"
+            elif "ssh_connection_timeout" in diagnostic:
+                code = "TUNNEL_CREATE_SSH_CONNECTION_TIMEOUT"
+            elif "کلید دسترسی این سرور پیدا نشد" in diagnostic:
+                code = "TUNNEL_CREATE_SSH_KEY_MISSING"
+            elif "دسترسی امن این سرور ثبت نشده" in diagnostic:
+                code = "TUNNEL_CREATE_SSH_ACCESS_MISSING"
+            elif "اتصال ذخیره‌شده ssh ناموفق بود" in diagnostic:
+                code = "TUNNEL_CREATE_SSH_CONNECTION_FAILED"
             elif "node_bootstrap_not_ready" in diagnostic:
                 code = "TUNNEL_CREATE_NODE_BOOTSTRAP_FAILED"
             else:

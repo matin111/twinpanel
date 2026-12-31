@@ -12,6 +12,13 @@ on:
       - "backend/app/services/singbox_native_accounting_v265.py"
       - "backend/tests/node_bootstrap_saved_direct_v74_smoke.py"
       - ".github/workflows/saved-exit-ssh-fanout-v305.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/app/node_bootstrap_control_v74.py"
+      - "backend/app/routers/tunnel_selected_jobs_v1.py"
+      - "backend/tests/node_bootstrap_saved_direct_v74_smoke.py"
+      - ".github/workflows/saved-exit-ssh-fanout-v305.yml"
   workflow_dispatch:
 
 permissions:
