@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.8",
+  "version": "1.1.26-rc.9",
   "installable": true,
   "published": true,
-  "released_at": "2026-12-27T22:24:44Z",
+  "released_at": "2026-12-31T23:07:11Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "b35891b0e86caebb213f6076f50034c8bd37ab43",
+  "source_sha": "9708fd533e1fe31ba80a063e4212edb56b5b28f7",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.8/twinpanel-1.1.26-rc.8-linux-x86_64.tar.gz",
-    "sha256": "688f26afc13dd544ed2ae85c87847854b82ea9e32cff12adbc74c2a03b21778a",
-    "size_bytes": 31646590
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.9/twinpanel-1.1.26-rc.9-linux-x86_64.tar.gz",
+    "sha256": "812efc4974c4d2ca19fafc6a06c7615c41cbf38133f110cff0390f416b3b657a",
+    "size_bytes": 31654830
   },
   "notes": {
-    "fa": "رفع خطای ۵۰۳ هنگام تغییر صرفاً رمز اشتراک: ذخیره رمز و کانفیگ‌های وابسته در تراکنش کوتاه، ثبت صف پایدار همگام‌سازی سرورها، حفظ هویت نودها و کانفیگ‌های مستقل و نمایش وضعیت واقعی صف.",
-    "en": "Avoid 503 on password-only edits using a short transactional credential update and durable targeted server synchronization, preserving existing node identities and independent configurations."
+    "fa": "بهبود سازگاری اتصال مدیریتی SSH نودهای ایران هنگام ساخت تانل با الگوریتم‌های مدرن سازگار و مهلت محدود؛ نمایش خطاهای مشخص SSH به‌جای خطای عمومی، بدون تغییر مسیر ترافیک تانل یا روش اتصال نودهای خارج.",
+    "en": "Improve Iran node management SSH handshake compatibility with bounded modern algorithm negotiation and specific tunnel SSH error codes, without changing tunnel data-plane routing or Exit connection behavior."
   }
 }
