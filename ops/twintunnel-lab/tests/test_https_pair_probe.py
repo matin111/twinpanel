@@ -38,5 +38,46 @@ class ProbeTests(unittest.TestCase):
     def test_path(self):
         self.assertEqual(self.request(b"x", path="/other")[0], 404)
 
+
+class AdaptiveTests(unittest.TestCase):
+    def run_lab(self, body, exchange):
+        return lab.adaptive_transfer(body, exchange, emit=lambda _: None, pause=lambda _: None)
+
+    def test_exact_echo(self):
+        body = bytes(range(256)) * 1024
+        result = self.run_lab(body, lambda b: b)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["bytes"], len(body))
+        self.assertEqual(result["retries"], 0)
+
+    def test_retry_does_not_skip_or_duplicate_bytes(self):
+        body = bytes(range(251)) * 256
+        calls = []
+        def exchange(b):
+            calls.append(b)
+            if len(calls) == 1:
+                raise lab.RetryableProbeError("TimeoutError")
+            return b
+        result = self.run_lab(body, exchange)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["retries"], 1)
+        self.assertEqual(len(calls[1]), 8192)
+        self.assertEqual(b"".join(calls[1:]), body)
+
+    def test_failure_is_bounded(self):
+        def exchange(b):
+            raise lab.RetryableProbeError("TimeoutError")
+        result = self.run_lab(b"a" * 8192, exchange)
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["attempts"], 4)
+        self.assertEqual(result["bytes"], 0)
+
+    def test_bad_echo_stops(self):
+        result = self.run_lab(b"a" * 4096, lambda b: b"x" * len(b))
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["reason"], "integrity_error")
+        self.assertEqual(result["attempts"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

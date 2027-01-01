@@ -114,6 +114,113 @@ def run_probe(url, rounds):
     print(f"SUCCESS={ok}/{total}", flush=True)
     return 0 if ok == total else 1
 
+
+class RetryableProbeError(Exception):
+    pass
+
+
+def adaptive_transfer(body, exchange, emit=print, initial_size=16384, pause=time.sleep):
+    """Bounded synthetic echo test. Never forwards real user traffic."""
+    sizes = (4096, 8192, 16384, 32768, 65536)
+    if initial_size not in sizes or not 1 <= len(body) <= LIMIT:
+        raise ValueError("invalid bounded lab workload")
+    idx = sizes.index(initial_size)
+    offset = attempts = retries = streak = consecutive_failures = 0
+    received = hashlib.sha256()
+    started = time.monotonic()
+    reason = "completed"
+    while offset < len(body):
+        if attempts >= 80 or time.monotonic() - started >= 180:
+            reason = "budget_exhausted"
+            break
+        chunk = body[offset:offset + sizes[idx]]
+        attempts += 1
+        attempt_start = time.monotonic()
+        try:
+            echoed = exchange(chunk)
+        except RetryableProbeError as exc:
+            retries += 1
+            consecutive_failures += 1
+            streak = 0
+            idx = max(0, idx - 1)
+            emit(f"RETRY OFFSET={offset} BYTES={len(chunk)} NEXT={sizes[idx]} REASON={exc}")
+            if consecutive_failures >= 4:
+                reason = "retry_limit"
+                break
+            pause(min(2, 0.25 * 2 ** (consecutive_failures - 1)))
+            continue
+        if echoed != chunk:
+            reason = "integrity_error"
+            break
+        received.update(echoed)
+        offset += len(chunk)
+        elapsed = time.monotonic() - attempt_start
+        emit(f"ACK OFFSET={offset} BYTES={len(chunk)} TIME={elapsed:.3f}")
+        consecutive_failures = 0
+        if elapsed <= 5:
+            streak += 1
+            if streak >= 3:
+                idx = min(len(sizes) - 1, idx + 1)
+                streak = 0
+        else:
+            streak = 0
+        pause(0.25)
+    elapsed = max(time.monotonic() - started, 0.001)
+    verified = offset == len(body) and received.digest() == hashlib.sha256(body).digest()
+    return {
+        "verified": verified, "bytes": offset, "target_bytes": len(body),
+        "attempts": attempts, "retries": retries, "seconds": round(elapsed, 3),
+        "verified_payload_mbps": round(offset * 8 / elapsed / 1e6, 4),
+        "reason": reason,
+    }
+
+
+def run_adaptive(url):
+    import http.client
+    import json
+    import socket
+    u = urlsplit(url)
+    if u.scheme != "https" or not u.hostname or u.username or u.password or u.path != PATH or u.query or u.fragment:
+        raise ValueError("use a trusted HTTPS domain and exact lab path")
+    token = token_read()
+    opener = build_opener(NoRedirect())
+
+    def exchange(chunk):
+        req = Request(url, data=chunk, method="POST", headers={
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/octet-stream",
+            "Cache-Control": "no-store",
+        })
+        try:
+            with opener.open(req, timeout=15) as r:
+                echoed = r.read(len(chunk) + 1)
+                if r.status != 200 or r.headers.get("X-TP-Lab-SHA256") != hashlib.sha256(echoed).hexdigest():
+                    raise ValueError("invalid authenticated echo response")
+                return echoed
+        except HTTPError as exc:
+            # Never keep retrying auth, rate-limit, redirect or policy errors.
+            if exc.code in (408, 502, 503, 504):
+                raise RetryableProbeError("HTTP_" + str(exc.code)) from exc
+            raise ValueError("HTTP_" + str(exc.code)) from exc
+        except (OSError, http.client.IncompleteRead) as exc:
+            # TLS identity errors must not be treated as recoverable link loss.
+            import ssl
+            from urllib.error import URLError
+            if isinstance(exc, ssl.SSLError) or (
+                isinstance(exc, URLError) and isinstance(exc.reason, ssl.SSLError)
+            ):
+                raise ValueError("TLS_verification_failed") from exc
+            raise RetryableProbeError(type(exc).__name__) from exc
+
+    try:
+        result = adaptive_transfer(os.urandom(LIMIT), exchange, emit=lambda s: print(s, flush=True))
+    except ValueError as exc:
+        print("LAB_STOP", str(exc), flush=True)
+        return 1
+    print("NODE_RESULT " + json.dumps({"node": socket.gethostname(), **result}), flush=True)
+    return 0 if result["verified"] else 1
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="action", required=True)
@@ -122,12 +229,16 @@ def main():
     probe = sub.add_parser("probe")
     probe.add_argument("url")
     probe.add_argument("--rounds", type=int, choices=(1, 2, 3), default=2)
+    adaptive = sub.add_parser("adaptive")
+    adaptive.add_argument("url")
     a = p.parse_args()
     if a.action == "keygen":
         token_create()
         print("TOKEN_CREATED", flush=True)
     elif a.action == "serve":
         serve()
+    elif a.action == "adaptive":
+        return run_adaptive(a.url)
     else:
         return run_probe(a.url, a.rounds)
     return 0
