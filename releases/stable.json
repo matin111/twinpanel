@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.13",
+  "version": "1.1.26-rc.14",
   "installable": true,
   "published": true,
-  "released_at": "2027-01-01T16:48:40Z",
+  "released_at": "2027-01-01T17:14:08Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "dd68bd373313981a8d473305a893697ec226580b",
+  "source_sha": "e185058d594092ec6ad44dea06b992a2c6153f2a",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.13/twinpanel-1.1.26-rc.13-linux-x86_64.tar.gz",
-    "sha256": "8eb9a5ae4f2a311b4298b62dd531b93f3459ca546b322621866ff43764fd2a80",
-    "size_bytes": 31691111
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.14/twinpanel-1.1.26-rc.14-linux-x86_64.tar.gz",
+    "sha256": "4344ebe85c0544de034105f621db8fbc0496c273474178db30f9068e0ac5b4ea",
+    "size_bytes": 31694315
   },
   "notes": {
-    "fa": "تفکیک گزارش سلامت تانل‌های سالم در صورت تأیید قوانین موجود، حفظ مسیریابی قبلی در هنگام خرابی مسیر دیگر، بدون تغییر پروتکل یا عبور ترافیک از مادر.",
-    "en": "Preserve verified healthy sibling health reports while route publication is deferred; keep existing no-write safety barrier and require V364 Agent marker."
+    "fa": "ارتباط مدیریتی اختیاری Agent با دامنه HTTPS معتبر، مسیر پشتیبان IP با CA اختصاصی و تأیید مستقیم خطای حذف نود. بدون تغییر مسیر GRE.",
+    "en": "Opt-in verified controller HTTPS domain with pinned direct endpoint fallback and direct confirmation of heartbeat 404; GRE forwarding unchanged."
   }
 }
