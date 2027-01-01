@@ -80,16 +80,27 @@ class GrePartialLossTests(unittest.TestCase):
         self.check = ns["_gre_partial_loss_hold_eligible"]
 
     def eligible(self, **overrides):
-        args = dict(expected_nodes=(42,25), states=self.states,
-                    physical_healthy_at=self.now-timedelta(seconds=10),
-                    failure_started_at=None, now=self.now)
+        args = dict(tunnel_id=76, expected_nodes=(42,25), states=self.states,
+                    now=self.now)
         args.update(overrides)
         return self.check(**args)
 
-    def test_partial_loss_retains_existing_route_briefly(self):
+    def test_fresh_moderate_loss_retains_existing_route(self):
         self.assertTrue(self.eligible())
-        self.assertTrue(self.eligible(failure_started_at=self.now-timedelta(seconds=44)))
-        self.assertFalse(self.eligible(failure_started_at=self.now-timedelta(seconds=45)))
+        self.states[0].tunnel_reachable = False
+        self.states[0].last_error = "unified_l3_peer_loss:tp2776:10.253.1.50:40%"
+        self.assertTrue(self.eligible())
+        self.states[1].last_error += "; " + self.states[1].last_error
+        self.assertTrue(self.eligible())
+        self.states[1].last_error += "; unified_l3_interface_down:tp2776"
+        self.assertFalse(self.eligible())
+
+    def test_wrong_interface_and_missing_or_future_observation_rejected(self):
+        self.assertFalse(self.eligible(tunnel_id=81))
+        self.states[1].updated_at = self.now+timedelta(seconds=1)
+        self.assertFalse(self.eligible())
+        self.states[1].updated_at = None
+        self.assertFalse(self.eligible())
 
     def test_total_loss_unknown_missing_interface_and_high_loss_not_held(self):
         for error in ("unified_l3_peer_loss:tp2776:10.253.1.49:100%",
@@ -100,9 +111,8 @@ class GrePartialLossTests(unittest.TestCase):
             self.states[1].last_error = error
             self.assertFalse(self.eligible(), error)
 
-    def test_fresh_matching_peers_and_recent_healthy_observation_required(self):
+    def test_fresh_matching_peers_required(self):
         self.assertFalse(self.eligible(states=self.states[:1]))
-        self.assertFalse(self.eligible(physical_healthy_at=self.now-timedelta(seconds=91)))
         self.states[0].updated_at = self.now-timedelta(seconds=61)
         self.assertFalse(self.eligible())
         self.states[0].updated_at = self.now
