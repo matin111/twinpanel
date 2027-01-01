@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.15",
-  "source_sha": "64c87d27acada9f3327dee58262edfb886ba061b",
+  "version": "1.1.26-rc.16",
+  "source_sha": "3ecef79edf9dd289e7d748800ef3cc56c9a64a6d",
   "notes": {
-    "fa": "افزودن شماره شبا به تنظیمات کارت‌به‌کارت، اعتبارسنجی شبا، نمایش و کپی برای مشتری، تأکید بر واریز فقط با سامانه پل و ثبت رسید و کد پیگیری واریز پل.",
-    "en": "Optional validated Iranian IBAN for card payments, customer copy action, POL-only bank transfer warning, and POL receipt submission with tracking reference."
+    "fa": "حفظ کوتاه‌مدت مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه و سلامت قبلی تأییدشده؛ حفظ تشخیص قطعی کامل و بدون تغییر تنظیمات تانل.",
+    "en": "Bound selected GRE route withdrawal on fresh moderate partial-loss observations, preserve full outage detection and existing tunnel configuration."
   }
 }
