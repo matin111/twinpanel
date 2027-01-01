@@ -147,6 +147,26 @@ def unified_l3_carrier_probe(item):
     )
 
 
+# TWINPANEL_AGENT_GRE_ROUTE_ISOLATION_V364
+def _verified_existing_service_routes(items):
+    """Read-only check: never restore chains while a carrier is failing."""
+    try:
+        wan_if = default_interface()
+        if not wan_if:
+            return False
+        desired = _service_routing_rule_map(items, wan_if)
+        if not _service_routing_matches(desired):
+            return False
+        # A matching child chain is insufficient if its parent jump vanished.
+        for table, parent, child in _SERVICE_ROUTING_JUMPS:
+            code, _ = ipt(table, "-C", parent, "-j", child)
+            if code != 0:
+                return False
+        return True
+    except Exception:
+        return False
+
+
 async def reconcile_tunnels(client):
 
     r = await http_request_retry(
@@ -403,7 +423,10 @@ async def reconcile_tunnels(client):
     await asyncio.gather(*(probe_route(item) for item in routed_items))
 
     if route_probe_errors:
-        routing_ok = False
+        # Keep the no-write barrier. Healthy siblings may be reported normally
+        # only if the entire already-committed desired rule snapshot still
+        # matches the live kernel and its parent jumps.
+        routing_ok = await asyncio.to_thread(_verified_existing_service_routes, items)
         routing_error = (
             "unified_l3_carrier_not_ready: "
             + "; ".join(
@@ -415,7 +438,7 @@ async def reconcile_tunnels(client):
 
         print(
             "[TwinPanel] unified L3 route publish DEFERRED: "
-            f"{routing_error}",
+            f"{routing_error} existing_routes_verified={int(routing_ok)}",
             flush=True,
         )
 

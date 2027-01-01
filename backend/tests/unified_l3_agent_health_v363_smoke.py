@@ -42,7 +42,7 @@ assert '                if selected == "mtunnel":\n' in rendered
 rendered = rendered.replace('                if selected == "mtunnel":\n','                if selected in {"mtunnel", "tp27_fast"}:\n',1)
 exec(compile(rendered, "<agent+registry>", "exec"),ns)
 
-async def scenario(broken_route):
+async def scenario(broken_route, verified_existing=False):
     items = [dict(item, id=i, transport_candidates=["tp27_fast"],
                   service_routes=[{"port":123}] if i in (1,2) else [])
              for i in range(1,9)]
@@ -73,7 +73,8 @@ async def scenario(broken_route):
     async def request(*a,**k): return Response()
     ns.update(API="https://example.invalid",NODE_ID=1,SECRET="test",
         http_request_retry=request, report=report, unified_l3_carrier_probe=measured,
-        reconcile_tunnel_interfaces=lambda x:(True,None),reconcile_service_routing=route_commit)
+        reconcile_tunnel_interfaces=lambda x:(True,None),reconcile_service_routing=route_commit,
+        _verified_existing_service_routes=lambda x: verified_existing)
     asyncio.to_thread=fake_to_thread
     try: await ns["reconcile_tunnels"](None)
     finally: asyncio.to_thread=original_to_thread
@@ -84,6 +85,7 @@ async def scenario(broken_route):
     if broken_route:
         assert "commit" not in events
         assert any(tid==1 and not ok and err for tid,ok,err in records)
+        assert any(tid==2 and ok and (err is None if verified_existing else bool(err)) for tid,ok,err in records)
     else:
         assert events.index("report:4") < events.index("commit")
         assert events.index("commit") < events.index("report:1")
@@ -91,5 +93,35 @@ async def scenario(broken_route):
 
 asyncio.run(scenario(False))
 asyncio.run(scenario(True))
+asyncio.run(scenario(True, verified_existing=True))
 assert "TWINPANEL_AGENT_HEALTH_SCHEDULING_V363" in (root/"app/unified_l3_agent_rollout_v49.py").read_text()
 print("UNIFIED_L3_AGENT_HEALTH_V363=PASS")
+
+
+# Test the actual read-only helper independently: it must fail closed if
+# the prior snapshot cannot be trusted or a parent jump is missing.
+isolated = {"default_interface": lambda: "eth0",
+            "_service_routing_rule_map": lambda items, wan: {"items": items},
+            "_service_routing_matches": lambda desired: True,
+            "_SERVICE_ROUTING_JUMPS": (("filter", "FORWARD", "TP_FWD"),)}
+calls = []
+def readonly_ipt(table, *args):
+    calls.append((table, args))
+    assert args[0] == "-C"
+    return 0, ""
+isolated["ipt"] = readonly_ipt
+exec(compile(block, "<agent-readonly>", "exec"), isolated)
+verify_existing = isolated["_verified_existing_service_routes"]
+assert verify_existing([item])
+assert calls == [("filter", ("-C", "FORWARD", "-j", "TP_FWD"))]
+isolated["_service_routing_matches"] = lambda desired: False
+calls.clear()
+assert not verify_existing([item])
+assert not calls
+isolated["_service_routing_matches"] = lambda desired: True
+isolated["ipt"] = lambda *a: (1, "")
+assert not verify_existing([item])
+isolated["default_interface"] = lambda: None
+assert not verify_existing([item])
+assert "TWINPANEL_AGENT_GRE_ROUTE_ISOLATION_V364" in (root/"app/unified_l3_agent_rollout_v49.py").read_text()
+print("GRE_ROUTE_ISOLATION_V364=PASS")
