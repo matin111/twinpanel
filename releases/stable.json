@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.15",
+  "version": "1.1.26-rc.16",
   "installable": true,
   "published": true,
-  "released_at": "2027-01-01T17:56:42Z",
+  "released_at": "2027-01-01T18:31:50Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "64c87d27acada9f3327dee58262edfb886ba061b",
+  "source_sha": "3ecef79edf9dd289e7d748800ef3cc56c9a64a6d",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.15/twinpanel-1.1.26-rc.15-linux-x86_64.tar.gz",
-    "sha256": "1dc1a2c2e0ef67211840d0253a729a77c2ff108a39a9bc13f45a0ff0718bdf76",
-    "size_bytes": 31707851
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.16/twinpanel-1.1.26-rc.16-linux-x86_64.tar.gz",
+    "sha256": "def5e2e17227937be14dbc3e30259056e883886767ee8877eedc203223b8c491",
+    "size_bytes": 31706221
   },
   "notes": {
-    "fa": "افزودن شماره شبا به تنظیمات کارت‌به‌کارت، اعتبارسنجی شبا، نمایش و کپی برای مشتری، تأکید بر واریز فقط با سامانه پل و ثبت رسید و کد پیگیری واریز پل.",
-    "en": "Optional validated Iranian IBAN for card payments, customer copy action, POL-only bank transfer warning, and POL receipt submission with tracking reference."
+    "fa": "حفظ کوتاه‌مدت مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه و سلامت قبلی تأییدشده؛ حفظ تشخیص قطعی کامل و بدون تغییر تنظیمات تانل.",
+    "en": "Bound selected GRE route withdrawal on fresh moderate partial-loss observations, preserve full outage detection and existing tunnel configuration."
   }
 }
