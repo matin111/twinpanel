@@ -919,6 +919,53 @@ def _transient_route_hold_eligible(
     return 0 <= age_of_failure < _SERVICE_ROUTE_TRANSIENT_HOLD_SECONDS
 
 
+# TWINPANEL_GRE_PARTIAL_LOSS_ROUTE_HOLD_V366
+def _gre_partial_loss_hold_eligible(
+    *, expected_nodes, states, physical_healthy_at, failure_started_at, now,
+):
+    """Retain an already selected GRE route briefly, not its ONLINE status.
+
+    Only fresh observations of this exact carrier with actual replies qualify.
+    Missing peers, total loss, an interface error, and stale reports do not.
+    """
+    import re
+    if physical_healthy_at is None:
+        return False
+    if not 0 <= (now - physical_healthy_at).total_seconds() <= 90:
+        return False
+    if failure_started_at is not None and not (
+        0 <= (now - failure_started_at).total_seconds() < 45
+    ):
+        return False
+    by_node = {int(state.node_id): state for state in states}
+    if set(by_node) != set(expected_nodes) or len(expected_nodes) != 2:
+        return False
+    partial = False
+    healthy = False
+    for node_id in expected_nodes:
+        state = by_node[node_id]
+        if state.updated_at is None or not (
+            0 <= (now - state.updated_at).total_seconds() <= 60
+        ):
+            return False
+        if str(state.selected_transport or "").lower() != "tp27_fast":
+            return False
+        error = str(state.last_error or "")
+        if state.tunnel_reachable and not error:
+            healthy = True
+            continue
+        if state.tunnel_reachable:
+            return False
+        match = re.fullmatch(
+            r"unified_l3_peer_loss:tp27[0-9]+:[0-9.]+:([0-9]+(?:\.[0-9]+)?)%",
+            error,
+        )
+        if not match or not 20 < float(match.group(1)) <= 40:
+            return False
+        partial = True
+    return partial and healthy
+
+
 _service_route_selected: dict[
     tuple[int, int],
     int,
@@ -1171,6 +1218,29 @@ def _select_service_route_tunnel_ids(
                     and str(state.last_error or "") != "stale_report"
                     for state in states
                 )
+                if (
+                    fresh_hard_failure
+                    and previous is not None
+                    and int(previous.id) == int(candidate.id)
+                    and active_name == "tp27_fast"
+                    and _gre_partial_loss_hold_eligible(
+                        expected_nodes=(int(candidate.iran_node_id), int(candidate.exit_node_id)),
+                        states=states,
+                        physical_healthy_at=healthy_at,
+                        failure_started_at=_service_route_unusable_since.get(key),
+                        now=now,
+                    )
+                ):
+                    _service_route_unusable_since.setdefault(key, now)
+                    _service_route_selected[key] = int(candidate.id)
+                    selected_ids.add(int(candidate.id))
+                    grace_selected = True
+                    print(
+                        "[TunnelFailover] GRE_PARTIAL_LOSS_HOLD_V366 "
+                        f"pair={key[0]}->{key[1]} route={candidate.id} hold_seconds=45",
+                        flush=True,
+                    )
+                    break
                 if fresh_hard_failure:
                     # No immediate withdrawal for a transient reporting glitch
                     # when the SAME already-selected physical carrier remains

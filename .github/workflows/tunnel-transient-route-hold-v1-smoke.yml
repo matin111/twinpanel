@@ -1,6 +1,12 @@
 name: Tunnel transient route hold V1 smoke
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/app/routers/tunnels.py"
+      - "tests/test_tunnel_transient_route_hold_v1.py"
+      - ".github/workflows/tunnel-transient-route-hold-v1-smoke.yml"
   pull_request:
     paths:
       - "backend/app/routers/tunnels.py"

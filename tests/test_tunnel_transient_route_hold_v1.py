@@ -61,5 +61,54 @@ class RouteHoldTests(unittest.TestCase):
         self.assertFalse(eligible(**self.base))
 
 
+
+class GrePartialLossTests(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        self.now = datetime(2026, 11, 6, 4, 0, 0)
+        self.states = [
+            SimpleNamespace(node_id=42, updated_at=self.now, selected_transport="tp27_fast",
+                            tunnel_reachable=True, last_error=None),
+            SimpleNamespace(node_id=25, updated_at=self.now, selected_transport="tp27_fast",
+                            tunnel_reachable=False,
+                            last_error="unified_l3_peer_loss:tp2776:10.253.1.49:40%"),
+        ]
+        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                        and node.name == "_gre_partial_loss_hold_eligible")
+        ns = {}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), str(SOURCE), "exec"), ns)
+        self.check = ns["_gre_partial_loss_hold_eligible"]
+
+    def eligible(self, **overrides):
+        args = dict(expected_nodes=(42,25), states=self.states,
+                    physical_healthy_at=self.now-timedelta(seconds=10),
+                    failure_started_at=None, now=self.now)
+        args.update(overrides)
+        return self.check(**args)
+
+    def test_partial_loss_retains_existing_route_briefly(self):
+        self.assertTrue(self.eligible())
+        self.assertTrue(self.eligible(failure_started_at=self.now-timedelta(seconds=44)))
+        self.assertFalse(self.eligible(failure_started_at=self.now-timedelta(seconds=45)))
+
+    def test_total_loss_unknown_missing_interface_and_high_loss_not_held(self):
+        for error in ("unified_l3_peer_loss:tp2776:10.253.1.49:100%",
+                      "unified_l3_peer_loss:tp2776:10.253.1.49:60%",
+                      "unified_l3_peer_loss:tp2776:10.253.1.49:unknown%",
+                      "unified_l3_interface_down:tp2776",
+                      "stale_report"):
+            self.states[1].last_error = error
+            self.assertFalse(self.eligible(), error)
+
+    def test_fresh_matching_peers_and_recent_healthy_observation_required(self):
+        self.assertFalse(self.eligible(states=self.states[:1]))
+        self.assertFalse(self.eligible(physical_healthy_at=self.now-timedelta(seconds=91)))
+        self.states[0].updated_at = self.now-timedelta(seconds=61)
+        self.assertFalse(self.eligible())
+        self.states[0].updated_at = self.now
+        self.states[0].selected_transport = "wireguard"
+        self.assertFalse(self.eligible())
+
+
 if __name__ == "__main__":
     unittest.main()
