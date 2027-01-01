@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.17",
+  "version": "1.1.26-rc.18",
   "installable": true,
   "published": true,
-  "released_at": "2027-01-01T18:51:25Z",
+  "released_at": "2027-01-01T19:37:00Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "df3fbb01929417416ff0a4da833b5f1278be1230",
+  "source_sha": "7a49825b210fbe2e85ba169f8c7665e86e7a9ed7",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.17/twinpanel-1.1.26-rc.17-linux-x86_64.tar.gz",
-    "sha256": "ce288bc1c1aaf8a4e7c93b6fadf530981dba66730431eeb138861b15c6b7a3d4",
-    "size_bytes": 31706220
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.18/twinpanel-1.1.26-rc.18-linux-x86_64.tar.gz",
+    "sha256": "58d593fa15b28bb8e64256d2ba52a0d3c04f642b9fc70cd5baeb754c49289d95",
+    "size_bytes": 31705054
   },
   "notes": {
-    "fa": "حفظ مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه دو سمت، تشخیص خطاهای تکراری و اولویت مسیر سالم جایگزین؛ بدون تغییر تنظیمات تانل.",
-    "en": "Retain existing degraded GRE routes only with fresh bilateral moderate-loss evidence; accept repeated loss observations, prefer healthy alternatives, and preserve tunnel configuration."
+    "fa": "توقف بازسازی مخرب خودکار TP27 و حفظ پایش سلامت؛ تعمیر دستی همچنان در اختیار مدیر است.",
+    "en": "Emergency monitor-only TP27 automatic repair guard. Preserve existing interfaces and real health telemetry; explicit administrator repair remains available."
   }
 }
