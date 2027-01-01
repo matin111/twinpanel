@@ -1166,6 +1166,69 @@ def _reconcile_service_routing_strict(items):
 
 
 # TWINPANEL_HTTP_RETRY_V2027
+# TWINPANEL_AGENT_CONTROLLER_DOMAIN_V365
+# Opt-in per node. The root-owned file is an explicit trust decision by the
+# operator, who already controls this Agent's secret. Never follow redirects
+# or use an environment proxy for the alternative controller connection.
+_CONTROLLER_DOMAIN_CLIENT = None
+_CONTROLLER_DOMAIN_URL = ""
+
+
+def configured_controller_domain():
+    from urllib.parse import urlsplit
+    import ipaddress
+    import stat
+
+    path = Path("/etc/twinpanel-agent/controller-domain")
+    if not path.exists():
+        return ""
+    if path.is_symlink():
+        raise ValueError("controller_domain_symlink")
+    info = path.stat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+        raise ValueError("controller_domain_permissions")
+    value = path.read_text(encoding="ascii").strip().rstrip("/")
+    parsed = urlsplit(value)
+    if (parsed.scheme != "https" or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.port not in (None, 443) or parsed.path
+            or parsed.query or parsed.fragment or any(c.isspace() for c in value)):
+        raise ValueError("controller_domain_invalid")
+    try:
+        ipaddress.ip_address(parsed.hostname)
+    except ValueError:
+        pass
+    else:
+        raise ValueError("controller_domain_expected_hostname")
+    return value
+
+
+async def controller_domain_request(client, method, url, **kwargs):
+    # Only rewrite our own control-plane endpoints. No external URL can
+    # receive the shared Node Secret through this opt-in route.
+    suffix = url[len(API):] if url.startswith(API + "/v1/") else ""
+    if not suffix or _CONTROLLER_DOMAIN_CLIENT is None:
+        return await client.request(method, url, **kwargs)
+
+    is_get = method.upper() == "GET"
+    try:
+        return await asyncio.wait_for(
+            _CONTROLLER_DOMAIN_CLIENT.request(
+                method, _CONTROLLER_DOMAIN_URL + suffix, **kwargs
+            ),
+            timeout=18.0 if is_get else 8.0,
+        )
+    except (asyncio.TimeoutError, httpx.TransportError) as exc:
+        # Keep the original authenticated/pinned endpoint available.
+        # An HTTP response (including 401/404/500) is never reinterpreted.
+        print("[TwinPanel] CONTROLLER_DOMAIN_V365 FALLBACK "
+              f"method={method} type={type(exc).__name__}", flush=True)
+        return await asyncio.wait_for(
+            client.request(method, url, **kwargs),
+            timeout=12.0 if is_get else 5.0,
+        )
+
+
 async def http_request_retry(
     client,
     method,
@@ -1182,10 +1245,8 @@ async def http_request_retry(
     ):
         try:
 
-            response = await client.request(
-                method,
-                url,
-                **kwargs,
+            response = await controller_domain_request(
+                client, method, url, **kwargs,
             )
 
             return response
@@ -1730,10 +1791,32 @@ async def main():
         verify=agent_https_verification(),
     ) as client:
 
-        await asyncio.gather(
-            heartbeat_loop(client),
-            tunnel_loop(client),
-        )
+        global _CONTROLLER_DOMAIN_CLIENT, _CONTROLLER_DOMAIN_URL
+        try:
+            _CONTROLLER_DOMAIN_URL = configured_controller_domain()
+        except (OSError, ValueError) as exc:
+            print("[TwinPanel] CONTROLLER_DOMAIN_V365 CONFIG_REJECTED "
+                  f"type={type(exc).__name__}", flush=True)
+            _CONTROLLER_DOMAIN_URL = ""
+
+        if _CONTROLLER_DOMAIN_URL and _CONTROLLER_DOMAIN_URL != API:
+            async with httpx.AsyncClient(
+                timeout=timeout, limits=limits,
+                verify=True, trust_env=False, follow_redirects=False,
+            ) as domain_client:
+                _CONTROLLER_DOMAIN_CLIENT = domain_client
+                print("[TwinPanel] CONTROLLER_DOMAIN_V365 ACTIVE", flush=True)
+                try:
+                    await asyncio.gather(
+                        heartbeat_loop(client), tunnel_loop(client),
+                    )
+                finally:
+                    _CONTROLLER_DOMAIN_CLIENT = None
+        else:
+            await asyncio.gather(
+                heartbeat_loop(client),
+                tunnel_loop(client),
+            )
 
 
 if __name__ == "__main__":

@@ -18,6 +18,53 @@ PROVISION = ROOT / "backend/app/routers/provision.py"
 BOOTSTRAP = ROOT / "backend/app/node_bootstrap_control_v66.py"
 
 
+
+def domain_route_regression(source):
+    import asyncio
+    from types import SimpleNamespace
+    class TransportError(Exception): pass
+    httpx = SimpleNamespace(TransportError=TransportError, ConnectError=TransportError)
+
+    tree = ast.parse(source)
+    chosen = [node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
+              and node.name == "controller_domain_request"]
+    assert len(chosen) == 1
+    calls = []
+    class Client:
+        def __init__(self, label, error=None, status=200):
+            self.label, self.error, self.status = label, error, status
+        async def request(self, method, url, **kwargs):
+            calls.append((self.label, method, url, kwargs))
+            if self.error:
+                raise self.error
+            return SimpleNamespace(status_code=self.status)
+    direct = Client("direct")
+    domain = Client("domain")
+    scope = dict(asyncio=asyncio, httpx=httpx, API="https://192.0.2.42:2053",
+                 _CONTROLLER_DOMAIN_CLIENT=domain,
+                 _CONTROLLER_DOMAIN_URL="https://panel.example.test")
+    exec(compile(ast.Module(body=chosen, type_ignores=[]), "<domain-route>", "exec"), scope)
+    request = scope["controller_domain_request"]
+    url = scope["API"] + "/v1/tunnels/node/42/desired"
+    async def verify():
+        assert (await request(direct, "GET", url)).status_code == 200
+        assert calls[-1][2] == "https://panel.example.test/v1/tunnels/node/42/desired"
+        domain.status = 404
+        before = len(calls)
+        assert (await request(direct, "GET", url)).status_code == 404
+        assert len(calls) == before + 1
+        domain.error = httpx.ConnectError("unavailable")
+        assert (await request(direct, "POST", url, json={"test": True})).status_code == 200
+        assert [x[0] for x in calls[-2:]] == ["domain", "direct"]
+        assert calls[-1][2] == url
+        scope["_CONTROLLER_DOMAIN_CLIENT"] = None
+        assert (await request(direct, "GET", url)).status_code == 200
+        assert calls[-1][0] == "direct"
+    asyncio.run(verify())
+    assert "verify=True, trust_env=False, follow_redirects=False" in source
+    assert "TWINPANEL_AGENT_CONTROLLER_DOMAIN_V365" in source
+
+
 def main() -> None:
     spec = importlib.util.spec_from_file_location("agent_controller_ip_v1", MODULE)
     assert spec and spec.loader
@@ -99,6 +146,7 @@ def main() -> None:
         assert "verify=agent_https_verification()" in source
         assert "ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)" in source
         assert "verify=False" not in source
+        domain_route_regression(source)
 
     provision = PROVISION.read_text()
     bootstrap = BOOTSTRAP.read_text()
