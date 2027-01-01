@@ -108,6 +108,7 @@ class IntentCreateIn(BaseModel):
 
 
 class PaymentSubmitIn(BaseModel):
+    pol_transfer: bool = False
     tracking_code: str | None = None
     txid: str | None = None
     sender_name: str | None = None
@@ -489,7 +490,13 @@ def submit_payment(
 
             row.sender_card_last4 = last4
 
-        if not last4:
+        if payload.pol_transfer:
+            if row.method != "card_to_card" or not payment_settings(db).card_sheba:
+                raise HTTPException(status_code=422, detail="واریز پل فعال نیست")
+            if not row.tracking_code or not row.receipt_telegram_file_id:
+                raise HTTPException(status_code=422, detail="کد پیگیری و تصویر رسید واریز پل الزامی است")
+            row.sender_card_last4 = None
+        elif not last4:
             raise HTTPException(
                 status_code=422,
                 detail="sender_card_last4 required",

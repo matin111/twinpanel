@@ -50,6 +50,7 @@ function CustomerPaymentsBody(){
   const [message,setMessage]=useState("");
   const [txid,setTxid]=useState("");
   const [last4,setLast4]=useState("");
+  const [polTransfer,setPolTransfer]=useState(false);
   const [tracking,setTracking]=useState("");
   const [transferDate,setTransferDate]=useState("");
   const [transferTime,setTransferTime]=useState("");
@@ -84,6 +85,7 @@ function CustomerPaymentsBody(){
   const order=useMemo(()=>orders.find(x=>x.id===orderId)||null,[orders,orderId]);
   const freeOrder=Boolean(order&&Number(order.amount_toman||0)<=0);
   const currentMethod=useMemo(()=>methods.find(x=>x.id===(intent?.method||method))||null,[methods,intent,method]);
+  const usingPol=Boolean(currentMethod?.card_sheba&&polTransfer);
   const isCrypto=Boolean(intent&&intent.method!=="card_to_card");
   const cryptoAsset=String(intent?.crypto_asset||currentMethod?.asset||(String(intent?.method||"").startsWith("usdt_")?"USDT":"")).toUpperCase();
   const cryptoAmount=String(intent?.crypto_amount||intent?.crypto_amount_usdt||"");
@@ -146,7 +148,7 @@ function CustomerPaymentsBody(){
         if(!workingIntent.has_receipt&&!receiptFile)throw new Error(pick("برای کارت‌به‌کارت تصویر رسید را انتخاب کنید.","Please select a receipt image for card payment."));
         if(receiptFile)workingIntent=await uploadReceipt(workingIntent);
       }
-      const payload=isCrypto?{txid:txid.trim()}:{tracking_code:tracking.trim()||null,sender_card_last4:last4.trim(),transfer_date:transferDate.trim(),transfer_time:transferTime.trim()};
+      const payload=isCrypto?{txid:txid.trim()}:{tracking_code:tracking.trim()||null,sender_card_last4:usingPol?null:last4.trim(),pol_transfer:usingPol,transfer_date:transferDate.trim(),transfer_time:transferTime.trim()};
       const row=await api<Intent>(`/v1/payments/intents/${workingIntent.id}/submit`,{method:"POST",body:JSON.stringify(payload)},token);
       setIntent(row);setMessage(isCrypto?pick("TXID ثبت شد و تأیید خودکار شبکه در حال بررسی است.","TXID submitted; automatic blockchain verification is checking it."):pick("اطلاعات و رسید پرداخت ثبت شد.","Payment details and receipt submitted."));
       void load();
@@ -193,10 +195,11 @@ function CustomerPaymentsBody(){
           </>}
         </div>
         {["pending_payment","payment_submitted"].includes(intent.status)&&<div className="paymentSubmitFields">{intent.method==="card_to_card"?<>
-          <label><span>{pick("۴ رقم آخر کارت","Last 4 card digits")}</span><input dir="ltr" maxLength={4} value={last4} onChange={e=>setLast4(e.target.value.replace(/\D/g,""))} required/></label>
+          {currentMethod?.card_sheba&&<label className="wide"><span>{pick("نوع واریز","Transfer type")}</span><select value={usingPol?"pol":"card"} onChange={e=>setPolTransfer(e.target.value==="pol")}><option value="card">{pick("کارت به کارت","Card to card")}</option><option value="pol">{pick("پل (انتقال لحظه‌ای به شبا)","POL (instant IBAN transfer)")}</option></select></label>}
+          {!usingPol&&<label><span>{pick("۴ رقم آخر کارت","Last 4 card digits")}</span><input dir="ltr" maxLength={4} value={last4} onChange={e=>setLast4(e.target.value.replace(/\D/g,""))} required/></label>}
           <label><span>{pick("تاریخ انتقال","Transfer date")}</span><input dir="ltr" type="date" value={transferDate} onChange={e=>setTransferDate(e.target.value)} required/></label>
           <label><span>{pick("ساعت انتقال","Transfer time")}</span><input dir="ltr" type="time" value={transferTime} onChange={e=>setTransferTime(e.target.value)} required/></label>
-          <label><span>{pick("کد پیگیری","Tracking code")}</span><input dir="ltr" value={tracking} onChange={e=>setTracking(e.target.value)}/></label>
+          <label><span>{pick("کد پیگیری","Tracking code")}</span><input dir="ltr" value={tracking} onChange={e=>setTracking(e.target.value)} required={usingPol}/></label>
           <label className="wide paymentReceiptField"><span>{pick("رسید پرداخت","Payment receipt")}</span><div className={`paymentReceiptPicker ${receiptFile||intent.has_receipt?"ready":""}`}><input key={receiptKey} type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" onChange={e=>selectReceipt(e.target.files?.[0]||null)} required={!intent.has_receipt}/><div><b>{receiptFile?receiptFile.name:intent.has_receipt?pick("رسید قبلاً ثبت شده است","Receipt already uploaded"):pick("تصویر رسید را انتخاب کنید","Choose receipt image")}</b><small>{pick("JPG، PNG، WEBP، GIF یا PDF تا ۱۲ مگابایت","JPG, PNG, WEBP, GIF or PDF up to 12 MB")}</small></div><i>{receiptFile||intent.has_receipt?"✓":"↑"}</i></div></label>
         </>:<label className="wide"><span>{pick("هش تراکنش (TXID)","Transaction hash (TXID)")}</span><input dir="ltr" value={txid} onChange={e=>setTxid(e.target.value)} placeholder={pick("هش تراکنش را از کیف پول کپی و وارد کنید","Paste the transaction hash from your wallet")} autoComplete="off" required/><small>{pick("پس از انتقال ارز، هش تراکنش را وارد کرده و دکمه ثبت هش تراکنش را بزنید.","After sending the crypto, paste the hash and press Submit transaction hash.")}</small></label>}</div>}
         {["pending_payment","payment_submitted"].includes(intent.status)&&<button className="primary paymentMainAction" disabled={busy}>{busy?pick("در حال ثبت...","Submitting..."):isCrypto?pick("ثبت هش تراکنش (TXID)","Submit transaction hash (TXID)"):pick("ثبت اطلاعات پرداخت","Submit payment details")}</button>}
