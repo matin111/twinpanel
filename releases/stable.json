@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.9",
+  "version": "1.1.26-rc.10",
   "installable": true,
   "published": true,
-  "released_at": "2026-12-31T23:07:11Z",
+  "released_at": "2027-01-01T02:08:10Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "9708fd533e1fe31ba80a063e4212edb56b5b28f7",
+  "source_sha": "645c1154dea685e569484c800b4ca31c77f11b93",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.9/twinpanel-1.1.26-rc.9-linux-x86_64.tar.gz",
-    "sha256": "812efc4974c4d2ca19fafc6a06c7615c41cbf38133f110cff0390f416b3b657a",
-    "size_bytes": 31654830
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.10/twinpanel-1.1.26-rc.10-linux-x86_64.tar.gz",
+    "sha256": "ceed38fbfeefde7007d1984e3cc376b6ba008c1a526ce75afeb7309e502aab50",
+    "size_bytes": 31656250
   },
   "notes": {
-    "fa": "بهبود سازگاری اتصال مدیریتی SSH نودهای ایران هنگام ساخت تانل با الگوریتم‌های مدرن سازگار و مهلت محدود؛ نمایش خطاهای مشخص SSH به‌جای خطای عمومی، بدون تغییر مسیر ترافیک تانل یا روش اتصال نودهای خارج.",
-    "en": "Improve Iran node management SSH handshake compatibility with bounded modern algorithm negotiation and specific tunnel SSH error codes, without changing tunnel data-plane routing or Exit connection behavior."
+    "fa": "رفع رد زودهنگام تانل جدید TP27 با حداکثر سه آزمون کامل سلامت؛ گزارش دقیق خطاهای مسیر، بازیابی پیگیری عملیات و جلوگیری از ایجاد تکراری در نشست، بدون حذف شرط تأیید دوطرفه یا تغییر انتخاب مسیر تانل‌های فعال.",
+    "en": "Bounded fresh full-data-plane probe retries for new TP27 pairs, actionable sanitized error codes and resilient create-job polling. Existing active carrier selection and final peer acceptance are preserved."
   }
 }
