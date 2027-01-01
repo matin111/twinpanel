@@ -431,12 +431,27 @@ async def _repair_tp27_locked(
     ci = ce = None
     attempts: list[dict[str, Any]] = []
     failure_recorded = False
+    carrier_mutation_started = False
+    manager_repair = str(source or "").strip().lower() == "manager"
 
     try:
         ci, ce = await connect_pair(iran, exit_node, db)
-        await asyncio.gather(prerequisites(ci), prerequisites(ce))
+        if not manager_repair:
+            await asyncio.gather(prerequisites(ci), prerequisites(ce))
 
         before = await _diagnose_with_connections(ci, ce, rt)
+        if manager_repair:
+            # Recheck under the existing per-tunnel lock. Do not rebuild a
+            # carrier that recovered, or one we cannot currently observe.
+            observed = _has_complete_carrier_observation({"carrier": before})
+            if not observed or bool(before.get("healthy")):
+                _failure_cycles.pop(int(tunnel_id), None)
+                _healthy_cycles.pop(int(tunnel_id), None)
+                return {
+                    "ok": False, "changed": False, "suppressed": True,
+                    "reason": "carrier_recovered_before_rebuild" if observed else "carrier_observation_unavailable",
+                }
+            await asyncio.gather(prerequisites(ci), prerequisites(ce))
         # A recent manual benchmark proving both directions very slow must not
         # be dismissed as "already healthy" merely because ICMP responds.
         # Only explicit API repair reaches this non-force branch; the manager
@@ -469,6 +484,7 @@ async def _repair_tp27_locked(
                 "fou_port": fou_port,
             }
             try:
+                carrier_mutation_started = True
                 await tp27_fast._install_profile(
                     ci,
                     ce,
@@ -567,6 +583,19 @@ async def _repair_tp27_locked(
         raise RuntimeError(message)
 
     except Exception as exc:
+        if manager_repair and not carrier_mutation_started:
+            # An unavailable SSH session before any carrier mutation cannot
+            # justify writing failed health or resetting a live interface.
+            db.rollback()
+            _failure_cycles.pop(int(tunnel_id), None)
+            _healthy_cycles.pop(int(tunnel_id), None)
+            print(
+                f"{MARKER}_OBSERVATION_UNAVAILABLE tunnel={int(tunnel_id)} "
+                "phase=repair_preflight health=unknown repair=suppressed status=unchanged",
+                flush=True,
+            )
+            return {"ok": False, "changed": False, "suppressed": True,
+                    "reason": "carrier_observation_unavailable"}
         if not failure_recorded:
             message = f"tp27_repair_exception:{type(exc).__name__}:{exc}"[:6500]
             try:
@@ -595,13 +624,14 @@ async def _repair_tp27_locked(
 
     finally:
         try:
-            db.expire_all()
-            live = db.get(Tunnel, int(tunnel_id))
-            if live is not None:
-                live.mode = original_mode
-                live.active_transport = original_active
-                live.preferred_transport = original_preferred
-                db.commit()
+            if not manager_repair or carrier_mutation_started:
+                db.expire_all()
+                live = db.get(Tunnel, int(tunnel_id))
+                if live is not None:
+                    live.mode = original_mode
+                    live.active_transport = original_active
+                    live.preferred_transport = original_preferred
+                    db.commit()
         except Exception:
             db.rollback()
         await close_pair(ci, ce)
@@ -692,15 +722,32 @@ def _diagnosis_error(diagnosis: dict[str, Any]) -> str:
     return f"tp27_carrier_unhealthy:{suffix}"[:1800]
 
 
-def _diagnosis_failure_kind(diagnosis: dict[str, Any]) -> str:
-    """Return structural for local carrier breakage, path for peer reachability loss."""
-
+# TWINPANEL_TP27_MANAGEMENT_OBSERVATION_GUARD_V362
+def _has_complete_carrier_observation(diagnosis: dict[str, Any]) -> bool:
+    """An SSH/command exception or partial snapshot is not dataplane evidence."""
     if str(diagnosis.get("error") or "").strip():
-        return "structural"
-
+        return False
     carrier = diagnosis.get("carrier")
-    if not isinstance(carrier, dict):
-        return "structural"
+    if not isinstance(carrier, dict) or not isinstance(carrier.get("healthy"), bool):
+        return False
+    for role in ("iran", "exit"):
+        side = carrier.get(role)
+        if not isinstance(side, dict):
+            return False
+        if not all(isinstance(side.get(key), bool) for key in (
+            "service_active", "interface_present", "address_present", "peer_reachable",
+        )):
+            return False
+    return True
+
+
+def _diagnosis_failure_kind(diagnosis: dict[str, Any]) -> str:
+    """Return unknown for unobserved carriers, structural/path for measured faults."""
+
+    if not _has_complete_carrier_observation(diagnosis):
+        return "unknown"
+
+    carrier = diagnosis["carrier"]
 
     for role in ("iran", "exit"):
         side = carrier.get(role)
@@ -723,6 +770,7 @@ async def reconcile_once() -> dict:
     checked: list[int] = []
     repaired: list[int] = []
     failed: dict[int, str] = {}
+    unobserved: list[int] = []
 
     for tunnel_id in _candidate_tunnel_ids():
         checked.append(int(tunnel_id))
@@ -745,6 +793,21 @@ async def reconcile_once() -> dict:
                     "healthy": False,
                     "error": f"{type(exc).__name__}:{exc}",
                 }
+
+            # Management SSH loss is neither a healthy nor an unhealthy
+            # carrier observation. Preserve existing health timestamps/status,
+            # never promote a route, and never count it toward destructive repair.
+            if not _has_complete_carrier_observation(diagnosis):
+                db.rollback()
+                _failure_cycles.pop(int(tunnel_id), None)
+                _healthy_cycles.pop(int(tunnel_id), None)
+                unobserved.append(int(tunnel_id))
+                print(
+                    f"{MARKER}_OBSERVATION_UNAVAILABLE tunnel={int(tunnel_id)} "
+                    "health=unknown repair=suppressed status=unchanged",
+                    flush=True,
+                )
+                continue
 
             if bool(diagnosis.get("healthy")):
                 _failure_cycles[int(tunnel_id)] = 0
@@ -833,6 +896,7 @@ async def reconcile_once() -> dict:
         "checked": checked,
         "repaired": repaired,
         "failed": failed,
+        "unobserved": unobserved,
         "marker": MARKER,
         "stability_revision": STABILITY_REVISION,
     }
