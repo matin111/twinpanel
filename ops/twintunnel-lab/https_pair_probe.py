@@ -58,10 +58,24 @@ def handler_for(token):
             if not length.isdecimal() or len(length) > 6 or not 1 <= int(length) <= LIMIT:
                 return self.reject(413)
             try:
+                started = time.monotonic()
+                mode = self.headers.get("X-TP-Lab-Mode", "echo")
+                if mode not in ("echo", "upload", "download"):
+                    return self.reject(400)
+                if mode == "download" and int(length) > 6:
+                    return self.reject(400)
                 body = self.rfile.read(int(length))
                 if len(body) != int(length):
                     return self.reject(400)
+                if mode == "upload":
+                    body = hashlib.sha256(body).digest()
+                elif mode == "download":
+                    if not body.isdigit() or not 1 <= int(body) <= LIMIT:
+                        return self.reject(400)
+                    body = os.urandom(int(body))
                 self.send_response(200)
+                self.send_header("X-TP-Lab-Mode", mode)
+                self.send_header("X-TP-Lab-Origin-Ms", str(round((time.monotonic() - started) * 1000, 3)))
                 self.send_header("Content-Type", "application/octet-stream")
                 self.send_header("Cache-Control", "no-store, private")
                 self.send_header("X-Content-Type-Options", "nosniff")
@@ -221,6 +235,65 @@ def run_adaptive(url):
     return 0 if result["verified"] else 1
 
 
+
+def run_directional(url):
+    import http.client
+    import json
+    from urllib.error import URLError
+    u = urlsplit(url)
+    local = url == f"http://127.0.0.1:{PORT}{PATH}"
+    if not local and (u.scheme != "https" or not u.hostname or u.username or u.password or u.path != PATH or u.query or u.fragment):
+        raise ValueError("use trusted HTTPS lab URL or exact loopback URL")
+    token = token_read()
+    opener = build_opener(NoRedirect())
+    results = []
+    for mode in ("upload", "download"):
+        for size in (16384, 65536, 65536):
+            payload = os.urandom(size) if mode == "upload" else str(size).encode("ascii")
+            expected = 32 if mode == "upload" else size
+            start = time.monotonic()
+            result = {"mode": mode, "bytes": size, "verified": False}
+            try:
+                req = Request(url, data=payload, method="POST", headers={
+                    "Authorization": "Bearer " + token,
+                    "Content-Type": "application/octet-stream",
+                    "Cache-Control": "no-store",
+                    "X-TP-Lab-Mode": mode,
+                })
+                with opener.open(req, timeout=15) as r:
+                    body = r.read(expected + 1)
+                    result["origin_ms"] = r.headers.get("X-TP-Lab-Origin-Ms")
+                    result["verified"] = (
+                        r.status == 200 and r.headers.get("X-TP-Lab-Mode") == mode
+                        and len(body) == expected
+                        and r.headers.get("X-TP-Lab-SHA256") == hashlib.sha256(body).hexdigest()
+                        and (mode != "upload" or body == hashlib.sha256(payload).digest())
+                    )
+                    if not result["verified"]:
+                        result["error"] = "unexpected_response"
+            except HTTPError as exc:
+                result["error"] = "HTTP_" + str(exc.code)
+                if exc.code not in (408, 502, 503, 504):
+                    print("DIRECTIONAL_STOP " + json.dumps(result), flush=True)
+                    return 1
+            except (OSError, http.client.IncompleteRead) as exc:
+                import ssl
+                if isinstance(exc, ssl.SSLError) or (isinstance(exc, URLError) and isinstance(exc.reason, ssl.SSLError)):
+                    print("DIRECTIONAL_STOP TLS_verification_failed", flush=True)
+                    return 1
+                result["error"] = type(exc).__name__
+            elapsed = max(time.monotonic() - start, 0.000001)
+            result["seconds"] = round(elapsed, 3)
+            result["payload_mbps"] = round(size * 8 / elapsed / 1e6, 4) if result["verified"] else 0
+            print("DIRECTION " + json.dumps(result), flush=True)
+            results.append(result)
+            if result.get("error") == "unexpected_response":
+                return 1
+            time.sleep(0.5)
+    print(f"DIRECTIONAL_SUCCESS={sum(r['verified'] for r in results)}/{len(results)}", flush=True)
+    return 0 if all(r["verified"] for r in results) else 1
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="action", required=True)
@@ -231,12 +304,16 @@ def main():
     probe.add_argument("--rounds", type=int, choices=(1, 2, 3), default=2)
     adaptive = sub.add_parser("adaptive")
     adaptive.add_argument("url")
+    directional = sub.add_parser("directional")
+    directional.add_argument("url")
     a = p.parse_args()
     if a.action == "keygen":
         token_create()
         print("TOKEN_CREATED", flush=True)
     elif a.action == "serve":
         serve()
+    elif a.action == "directional":
+        return run_directional(a.url)
     elif a.action == "adaptive":
         return run_adaptive(a.url)
     else:

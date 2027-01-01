@@ -39,6 +39,32 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(self.request(b"x", path="/other")[0], 404)
 
 
+    def test_directional_modes(self):
+        import hashlib
+        for mode, payload, expected in (("upload", b"x" * 16384, 32), ("download", b"65536", 65536)):
+            c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=3)
+            try:
+                c.request("POST", lab.PATH, body=payload, headers={"Authorization": "Bearer " + "a" * 64, "X-TP-Lab-Mode": mode})
+                r = c.getresponse()
+                body = r.read()
+                self.assertEqual(r.status, 200)
+                self.assertEqual(len(body), expected)
+                self.assertEqual(r.getheader("X-TP-Lab-Mode"), mode)
+                self.assertEqual(r.getheader("X-TP-Lab-SHA256"), hashlib.sha256(body).hexdigest())
+                if mode == "upload":
+                    self.assertEqual(body, hashlib.sha256(payload).digest())
+            finally:
+                c.close()
+
+    def test_invalid_download(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=3)
+        try:
+            c.request("POST", lab.PATH, body=b"262145", headers={"Authorization": "Bearer " + "a" * 64, "X-TP-Lab-Mode": "download"})
+            self.assertEqual(c.getresponse().status, 400)
+        finally:
+            c.close()
+
+
 class AdaptiveTests(unittest.TestCase):
     def run_lab(self, body, exchange):
         return lab.adaptive_transfer(body, exchange, emit=lambda _: None, pause=lambda _: None)
