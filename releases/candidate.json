@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.14",
-  "source_sha": "e185058d594092ec6ad44dea06b992a2c6153f2a",
+  "version": "1.1.26-rc.15",
+  "source_sha": "64c87d27acada9f3327dee58262edfb886ba061b",
   "notes": {
-    "fa": "ارتباط مدیریتی اختیاری Agent با دامنه HTTPS معتبر، مسیر پشتیبان IP با CA اختصاصی و تأیید مستقیم خطای حذف نود. بدون تغییر مسیر GRE.",
-    "en": "Opt-in verified controller HTTPS domain with pinned direct endpoint fallback and direct confirmation of heartbeat 404; GRE forwarding unchanged."
+    "fa": "افزودن شماره شبا به تنظیمات کارت‌به‌کارت، اعتبارسنجی شبا، نمایش و کپی برای مشتری، تأکید بر واریز فقط با سامانه پل و ثبت رسید و کد پیگیری واریز پل.",
+    "en": "Optional validated Iranian IBAN for card payments, customer copy action, POL-only bank transfer warning, and POL receipt submission with tracking reference."
   }
 }
