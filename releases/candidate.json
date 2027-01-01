@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.9",
-  "source_sha": "9708fd533e1fe31ba80a063e4212edb56b5b28f7",
+  "version": "1.1.26-rc.10",
+  "source_sha": "645c1154dea685e569484c800b4ca31c77f11b93",
   "notes": {
-    "fa": "بهبود سازگاری اتصال مدیریتی SSH نودهای ایران هنگام ساخت تانل با الگوریتم‌های مدرن سازگار و مهلت محدود؛ نمایش خطاهای مشخص SSH به‌جای خطای عمومی، بدون تغییر مسیر ترافیک تانل یا روش اتصال نودهای خارج.",
-    "en": "Improve Iran node management SSH handshake compatibility with bounded modern algorithm negotiation and specific tunnel SSH error codes, without changing tunnel data-plane routing or Exit connection behavior."
+    "fa": "رفع رد زودهنگام تانل جدید TP27 با حداکثر سه آزمون کامل سلامت؛ گزارش دقیق خطاهای مسیر، بازیابی پیگیری عملیات و جلوگیری از ایجاد تکراری در نشست، بدون حذف شرط تأیید دوطرفه یا تغییر انتخاب مسیر تانل‌های فعال.",
+    "en": "Bounded fresh full-data-plane probe retries for new TP27 pairs, actionable sanitized error codes and resilient create-job polling. Existing active carrier selection and final peer acceptance are preserved."
   }
 }
