@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.16",
-  "source_sha": "3ecef79edf9dd289e7d748800ef3cc56c9a64a6d",
+  "version": "1.1.26-rc.17",
+  "source_sha": "df3fbb01929417416ff0a4da833b5f1278be1230",
   "notes": {
-    "fa": "حفظ کوتاه‌مدت مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه و سلامت قبلی تأییدشده؛ حفظ تشخیص قطعی کامل و بدون تغییر تنظیمات تانل.",
-    "en": "Bound selected GRE route withdrawal on fresh moderate partial-loss observations, preserve full outage detection and existing tunnel configuration."
+    "fa": "حفظ مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه دو سمت، تشخیص خطاهای تکراری و اولویت مسیر سالم جایگزین؛ بدون تغییر تنظیمات تانل.",
+    "en": "Retain existing degraded GRE routes only with fresh bilateral moderate-loss evidence; accept repeated loss observations, prefer healthy alternatives, and preserve tunnel configuration."
   }
 }
