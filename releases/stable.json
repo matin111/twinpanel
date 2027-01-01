@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.11",
+  "version": "1.1.26-rc.12",
   "installable": true,
   "published": true,
-  "released_at": "2027-01-01T11:59:38Z",
+  "released_at": "2027-01-01T12:41:16Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "5abc80b1d45446643e41abde54a31832332ac246",
+  "source_sha": "d016e5e735de37a44476bb87b2d9195d454607ec",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.11/twinpanel-1.1.26-rc.11-linux-x86_64.tar.gz",
-    "sha256": "d024e8465e934fd937979b7f0ebb09791bb22519d70885b29e143a658d54d663",
-    "size_bytes": 31662328
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.12/twinpanel-1.1.26-rc.12-linux-x86_64.tar.gz",
+    "sha256": "5384718138851dea6ade70dba71b00ff910e2768fbe20ea3d77c0504369bbb71",
+    "size_bytes": 31666506
   },
   "notes": {
-    "fa": "جلوگیری از تشخیص اشتباه خرابی TP27 در زمان قطع SSH مدیریتی، حفظ آخرین وضعیت مشاهده‌شده بدون تأیید مصنوعی سلامت، جلوگیری از بازسازی خودکار بدون مشاهده کامل یا پس از بازیابی مسیر، حفظ تعمیر دستی و شروط خرابی واقعی.",
-    "en": "Prevent autonomous TP27 rebuilds on unavailable management observations; preserve existing measured status without manufacturing health, recheck carrier before mutation and retain confirmed fault repair and explicit operator repair."
+    "fa": "بررسی موازی محدود تانل‌ها، گزارش مستقل اعضای بدون مسیر سرویس و گزارش موازی اعضای انتخاب‌شده پس از تأیید مسیر، محدودیت زمانی ارسال گزارش، تشخیص افت بسته TP27، حفظ شروط انتشار مسیر و علامت ارتقای Agent.",
+    "en": "Bound Agent carrier probes and report concurrency, isolate report failures, report non-routed members early, retain route publication gates, measure TP27 packet loss and require Agent rollout marker."
   }
 }
