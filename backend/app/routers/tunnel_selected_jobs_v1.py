@@ -210,7 +210,11 @@ async def execute_job(job_id: str) -> None:
             detail = getattr(exc, "detail", None)
             detail_error = str(detail.get("error", "")) if isinstance(detail, dict) else ""
             detail_message = str(detail.get("message", "")) if isinstance(detail, dict) else str(detail or "")
-            diagnostic = (detail_error + " " + detail_message + " " + str(type(exc).__name__)).lower()
+            fresh = detail.get("fresh_health") if isinstance(detail, dict) else None
+            fresh_error = str(fresh.get("error") or "") if isinstance(fresh, dict) else ""
+            acceptance_error = str(detail.get("acceptance_error") or "") if isinstance(detail, dict) else ""
+            diagnostic = (" ".join((detail_error, detail_message, fresh_error,
+                                    acceptance_error, str(type(exc).__name__)))).lower()
             if any(marker in diagnostic for marker in (
                 "ssl connection has been closed", "connection already closed",
                 "server closed the connection unexpectedly", "operationalerror",
@@ -224,6 +228,16 @@ async def execute_job(job_id: str) -> None:
                 code = "TUNNEL_CREATE_SSH_ACCESS_MISSING"
             elif "اتصال ذخیره‌شده ssh ناموفق بود" in diagnostic:
                 code = "TUNNEL_CREATE_SSH_CONNECTION_FAILED"
+            elif "peer_ping_failed:" in diagnostic:
+                code = "TUNNEL_CREATE_PEER_UNREACHABLE"
+            elif "candidate_interface_missing:" in diagnostic:
+                code = "TUNNEL_CREATE_CARRIER_INTERFACE_MISSING"
+            elif "candidate_service_inactive:" in diagnostic:
+                code = "TUNNEL_CREATE_CARRIER_SERVICE_INACTIVE"
+            elif "tcp_egress_probe_failed" in diagnostic or "udp_egress_probe_failed" in diagnostic:
+                code = "TUNNEL_CREATE_EGRESS_PROBE_FAILED"
+            elif acceptance_error:
+                code = "TUNNEL_CREATE_AGENT_CONFIRMATION_FAILED"
             elif "node_bootstrap_not_ready" in diagnostic:
                 code = "TUNNEL_CREATE_NODE_BOOTSTRAP_FAILED"
             else:

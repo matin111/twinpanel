@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'backend/app/routers/tunnel_selected_v358.py'
+      - 'backend/app/routers/modern_transports.py'
+      - 'backend/app/routers/tunnel_selected_jobs_v1.py'
+      - 'backend/tests/new_pair_fresh_probe_grace_v361_smoke.py'
       - 'backend/app/main.py'
       - 'lib/legacy-control-api.ts'
       - 'components/tunnel-protocol-runtime-v307.tsx'
@@ -14,6 +17,9 @@ on:
       - main
     paths:
       - 'backend/app/routers/tunnel_selected_v358.py'
+      - 'backend/app/routers/modern_transports.py'
+      - 'backend/app/routers/tunnel_selected_jobs_v1.py'
+      - 'backend/tests/new_pair_fresh_probe_grace_v361_smoke.py'
       - 'backend/app/main.py'
       - 'lib/legacy-control-api.ts'
       - 'components/tunnel-protocol-runtime-v307.tsx'
@@ -35,3 +41,9 @@ jobs:
         run: python3 -m py_compile backend/app/routers/tunnel_selected_v358.py backend/app/main.py
       - name: Run selected initial transport regression
         run: python3 scripts/selected-initial-transport-v358-smoke.py
+      - name: New pair fresh probe safety regression
+        run: |
+          python3 -m py_compile backend/app/routers/modern_transports.py backend/app/routers/tunnel_selected_jobs_v1.py
+          python3 backend/tests/new_pair_fresh_probe_grace_v361_smoke.py
+          python3 backend/tests/selected_new_pair_bootstrap_grace_v360_smoke.py
+          python3 backend/tests/selected_tunnel_agent_visibility_v359_smoke.py

@@ -846,6 +846,24 @@ async def check_spoof_wg_compatibility(
     }
 
 
+# TWINPANEL_NEW_PAIR_FRESH_PROBE_GRACE_V361
+def _new_pair_peer_probe_retry_v361(tunnel, row, name, health, timeout_seconds):
+    """Only retry a transient peer-ping failure on a never-selected new pair."""
+    return bool(
+        timeout_seconds == 165.0
+        and name == "tp27_fast"
+        and tunnel is not None
+        and row is not None
+        and row.enabled
+        and tunnel.is_active
+        and tunnel.status == TunnelStatus.OFFLINE
+        and not tunnel.active_transport
+        and not tunnel.preferred_transport
+        and not health.get("ok")
+        and "peer_ping_failed:" in str(health.get("error") or "")
+    )
+
+
 # TWINPANEL_MANUAL_MODERN_TRANSPORT_V192
 # TWINPANEL_MANUAL_CUTOVER_ACCEPTANCE_V257
 # TWINPANEL_MANUAL_CUTOVER_ELIGIBILITY_V289
@@ -907,39 +925,72 @@ async def select_modern_transport_manual(
             },
         )
 
-    fresh_health = await _fresh_manual_candidate_health_v257(
-        tunnel_id,
-        name,
-    )
-
-    # candidate_health_remote_v21 writes authoritative member telemetry using
-    # its own SessionLocal. Refresh this request session before evaluating the
-    # just-probed row and before copying latency into aggregate state.
-    db.expire_all()
-    tunnel = db.get(Tunnel, tunnel_id)
-    row = (
-        db.query(TunnelTransport)
-        .filter(
-            TunnelTransport.tunnel_id == tunnel_id,
-            TunnelTransport.transport == name,
-        )
-        .first()
-    )
-    if tunnel is None or row is None:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "message": "Tunnel or transport changed during manual cutover preflight",
-                "transport": name,
-                "authority_unchanged": True,
-            },
+    # The install probe already succeeded. A newly published pair may briefly
+    # lose peer reachability while its Agents converge. Retry only this exact
+    # failure, never a post-switch failure or an existing active transport.
+    # All attempts still use the full uncached service/L3/TCP/UDP probe.
+    for probe_attempt in range(3):
+        fresh_health = await _fresh_manual_candidate_health_v257(
+            tunnel_id,
+            name,
         )
 
-    fresh_view = _candidate_view(
-        name=name,
-        row=row,
-        tunnel_id=tunnel_id,
-    )
+        # candidate_health_remote_v21 writes authoritative member telemetry using
+        # its own SessionLocal. Refresh this request session before evaluating the
+        # just-probed row and before copying latency into aggregate state.
+        db.expire_all()
+        tunnel = db.get(Tunnel, tunnel_id)
+        row = (
+            db.query(TunnelTransport)
+            .filter(
+                TunnelTransport.tunnel_id == tunnel_id,
+                TunnelTransport.transport == name,
+            )
+            .first()
+        )
+        if tunnel is None or row is None:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": "Tunnel or transport changed during manual cutover preflight",
+                    "transport": name,
+                    "authority_unchanged": True,
+                },
+            )
+
+        fresh_view = _candidate_view(
+            name=name,
+            row=row,
+            tunnel_id=tunnel_id,
+        )
+        if probe_attempt == 2 or not _new_pair_peer_probe_retry_v361(
+            tunnel, row, name, fresh_health, acceptance_timeout_seconds,
+        ):
+            break
+        # End the read transaction before the bounded grace interval.
+        db.rollback()
+        await asyncio.sleep(5.0 * (probe_attempt + 1))
+        tunnel = db.get(Tunnel, tunnel_id)
+        row = (
+            db.query(TunnelTransport)
+            .filter(
+                TunnelTransport.tunnel_id == tunnel_id,
+                TunnelTransport.transport == name,
+            )
+            .first()
+        )
+        if not _new_pair_peer_probe_retry_v361(
+            tunnel, row, name, fresh_health, acceptance_timeout_seconds,
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": "New pair changed during fresh probe grace",
+                    "authority_unchanged": True,
+                },
+            )
+        db.rollback()
+
     if (
         not bool(fresh_health.get("ok"))
         or not bool(fresh_view.get("manual_selectable"))

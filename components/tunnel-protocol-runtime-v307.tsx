@@ -240,8 +240,19 @@ export function TunnelProtocolRuntimeV307(){
       verifying_bidirectional_connection:"تأیید اتصال دوطرفه",
       completed:"تکمیل‌شده",
     };
-    for(let i=0;i<300;i+=1){
-      const job=await modernRequest<{state:string;stage:string;error_code?:string;stale?:boolean;result?:{tunnel?:{id:number}}}>(`/v1/tunnels/create-selected/jobs/${jobId}`);
+    let pollingFailures=0;
+    for(let i=0;i<500;i+=1){
+      let job:{state:string;stage:string;error_code?:string;stale?:boolean;result?:{tunnel?:{id:number}}};
+      try{
+        job=await modernRequest<typeof job>(`/v1/tunnels/create-selected/jobs/${jobId}`);
+        pollingFailures=0;
+      }catch(reason){
+        pollingFailures+=1;
+        setNotice("");
+        if(pollingFailures>=6)throw new Error(pick("ارتباط با پنل قطع شد؛ وضعیت عملیات نامشخص است. برای پیگیری همان عملیات صفحه را تازه کنید.","Polling interrupted; job status is unknown. Refresh to resume the same job."));
+        await new Promise<void>(resolve=>setTimeout(resolve,3000));
+        continue;
+      }
       if(job.state==="succeeded"){
         sessionStorage.removeItem("tp-selected-tunnel-job");
         const id=Number(job.result?.tunnel?.id||0);
@@ -265,14 +276,30 @@ export function TunnelProtocolRuntimeV307(){
         setNotice(pick(`Tunnel #${id} ساخته و تأیید شد.`,`Tunnel #${id} is ready.`));
         return;
       }
-      if(job.state==="failed"||job.stale){
+      if(job.state==="failed"){
         sessionStorage.removeItem("tp-selected-tunnel-job");
-        throw new Error(job.error_code||"TUNNEL_JOB_FAILED");
+        sessionStorage.removeItem("tp-selected-tunnel-standby-intent");
+        setNotice("");
+        const messages:Record<string,[string,string]>={
+          TUNNEL_CREATE_PEER_UNREACHABLE:["پینگ داخلی دو نود ناموفق بود؛ مسیر تأیید نشد.","Peer tunnel ping failed; path was not accepted."],
+          TUNNEL_CREATE_CARRIER_INTERFACE_MISSING:["اینترفیس مسیر نصب نشده یا موجود نیست.","Carrier interface is missing."],
+          TUNNEL_CREATE_CARRIER_SERVICE_INACTIVE:["سرویس Carrier فعال نیست.","Carrier service is inactive."],
+          TUNNEL_CREATE_EGRESS_PROBE_FAILED:["آزمون خروج ترافیک TCP یا UDP ناموفق بود.","TCP or UDP egress probe failed."],
+          TUNNEL_CREATE_AGENT_CONFIRMATION_FAILED:["تأیید نهایی Agentها ناموفق بود.","Final Agent confirmation failed."],
+        };
+        const code=job.error_code||"TUNNEL_JOB_FAILED";
+        const explanation=messages[code];
+        throw new Error(explanation?pick(...explanation)+" ("+code+")":code);
+      }
+      if(job.stale){
+        setNotice("");
+        throw new Error(job.error_code||"WORKER_STALLED_NEEDS_REVIEW");
       }
       setNotice(pick(`ساخت Tunnel: ${stages[job.stage]||job.stage} (شناسه عملیات: ${jobId.slice(0,8)})`,
                      `Tunnel creation: ${job.stage} (job ${jobId.slice(0,8)})`));
       await new Promise<void>(resolve=>setTimeout(resolve,3000));
     }
+    setNotice("");
     throw new Error("TUNNEL_JOB_STILL_RUNNING_CHECK_STATUS");
   };
 
@@ -290,6 +317,11 @@ export function TunnelProtocolRuntimeV307(){
 
   const createTunnel=async(event:FormEvent)=>{
     event.preventDefault();if(busy||!draft.iran_node_id||!draft.exit_node_id)return;
+    const existingJob=sessionStorage.getItem("tp-selected-tunnel-job");
+    if(existingJob){
+      setError(pick("ابتدا وضعیت عملیات قبلی را با تازه‌کردن صفحه بررسی کنید.","Refresh to review the existing tunnel creation job first."));
+      return;
+    }
     if(!readyIranNodes.some(node=>node.id===draft.iran_node_id)||!readyExitNodes.some(node=>node.id===draft.exit_node_id)){
       setError(pick("برای ساخت Tunnel هر دو نود ایران و خارج باید Online و آماده باشند.","Both Iran and Exit nodes must be online and ready before creating a tunnel."));
       return;
