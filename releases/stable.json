@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.16",
+  "version": "1.1.26-rc.17",
   "installable": true,
   "published": true,
-  "released_at": "2027-01-01T18:31:50Z",
+  "released_at": "2027-01-01T18:51:25Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "3ecef79edf9dd289e7d748800ef3cc56c9a64a6d",
+  "source_sha": "df3fbb01929417416ff0a4da833b5f1278be1230",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.16/twinpanel-1.1.26-rc.16-linux-x86_64.tar.gz",
-    "sha256": "def5e2e17227937be14dbc3e30259056e883886767ee8877eedc203223b8c491",
-    "size_bytes": 31706221
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.17/twinpanel-1.1.26-rc.17-linux-x86_64.tar.gz",
+    "sha256": "ce288bc1c1aaf8a4e7c93b6fadf530981dba66730431eeb138861b15c6b7a3d4",
+    "size_bytes": 31706220
   },
   "notes": {
-    "fa": "حفظ کوتاه‌مدت مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه و سلامت قبلی تأییدشده؛ حفظ تشخیص قطعی کامل و بدون تغییر تنظیمات تانل.",
-    "en": "Bound selected GRE route withdrawal on fresh moderate partial-loss observations, preserve full outage detection and existing tunnel configuration."
+    "fa": "حفظ مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه دو سمت، تشخیص خطاهای تکراری و اولویت مسیر سالم جایگزین؛ بدون تغییر تنظیمات تانل.",
+    "en": "Retain existing degraded GRE routes only with fresh bilateral moderate-loss evidence; accept repeated loss observations, prefer healthy alternatives, and preserve tunnel configuration."
   }
 }
