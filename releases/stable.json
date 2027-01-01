@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.14",
+  "version": "1.1.26-rc.15",
   "installable": true,
   "published": true,
-  "released_at": "2027-01-01T17:14:08Z",
+  "released_at": "2027-01-01T17:56:42Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "e185058d594092ec6ad44dea06b992a2c6153f2a",
+  "source_sha": "64c87d27acada9f3327dee58262edfb886ba061b",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.14/twinpanel-1.1.26-rc.14-linux-x86_64.tar.gz",
-    "sha256": "4344ebe85c0544de034105f621db8fbc0496c273474178db30f9068e0ac5b4ea",
-    "size_bytes": 31694315
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.15/twinpanel-1.1.26-rc.15-linux-x86_64.tar.gz",
+    "sha256": "1dc1a2c2e0ef67211840d0253a729a77c2ff108a39a9bc13f45a0ff0718bdf76",
+    "size_bytes": 31707851
   },
   "notes": {
-    "fa": "ارتباط مدیریتی اختیاری Agent با دامنه HTTPS معتبر، مسیر پشتیبان IP با CA اختصاصی و تأیید مستقیم خطای حذف نود. بدون تغییر مسیر GRE.",
-    "en": "Opt-in verified controller HTTPS domain with pinned direct endpoint fallback and direct confirmation of heartbeat 404; GRE forwarding unchanged."
+    "fa": "افزودن شماره شبا به تنظیمات کارت‌به‌کارت، اعتبارسنجی شبا، نمایش و کپی برای مشتری، تأکید بر واریز فقط با سامانه پل و ثبت رسید و کد پیگیری واریز پل.",
+    "en": "Optional validated Iranian IBAN for card payments, customer copy action, POL-only bank transfer warning, and POL receipt submission with tracking reference."
   }
 }
