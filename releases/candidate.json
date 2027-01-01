@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.13",
-  "source_sha": "dd68bd373313981a8d473305a893697ec226580b",
+  "version": "1.1.26-rc.14",
+  "source_sha": "e185058d594092ec6ad44dea06b992a2c6153f2a",
   "notes": {
-    "fa": "تفکیک گزارش سلامت تانل‌های سالم در صورت تأیید قوانین موجود، حفظ مسیریابی قبلی در هنگام خرابی مسیر دیگر، بدون تغییر پروتکل یا عبور ترافیک از مادر.",
-    "en": "Preserve verified healthy sibling health reports while route publication is deferred; keep existing no-write safety barrier and require V364 Agent marker."
+    "fa": "ارتباط مدیریتی اختیاری Agent با دامنه HTTPS معتبر، مسیر پشتیبان IP با CA اختصاصی و تأیید مستقیم خطای حذف نود. بدون تغییر مسیر GRE.",
+    "en": "Opt-in verified controller HTTPS domain with pinned direct endpoint fallback and direct confirmation of heartbeat 404; GRE forwarding unchanged."
   }
 }
