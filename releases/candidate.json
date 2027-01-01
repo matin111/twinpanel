@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.12",
-  "source_sha": "d016e5e735de37a44476bb87b2d9195d454607ec",
+  "version": "1.1.26-rc.13",
+  "source_sha": "dd68bd373313981a8d473305a893697ec226580b",
   "notes": {
-    "fa": "بررسی موازی محدود تانل‌ها، گزارش مستقل اعضای بدون مسیر سرویس و گزارش موازی اعضای انتخاب‌شده پس از تأیید مسیر، محدودیت زمانی ارسال گزارش، تشخیص افت بسته TP27، حفظ شروط انتشار مسیر و علامت ارتقای Agent.",
-    "en": "Bound Agent carrier probes and report concurrency, isolate report failures, report non-routed members early, retain route publication gates, measure TP27 packet loss and require Agent rollout marker."
+    "fa": "تفکیک گزارش سلامت تانل‌های سالم در صورت تأیید قوانین موجود، حفظ مسیریابی قبلی در هنگام خرابی مسیر دیگر، بدون تغییر پروتکل یا عبور ترافیک از مادر.",
+    "en": "Preserve verified healthy sibling health reports while route publication is deferred; keep existing no-write safety barrier and require V364 Agent marker."
   }
 }
