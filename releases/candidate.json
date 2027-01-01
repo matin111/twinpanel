@@ -1,8 +1,8 @@
 {
-  "version": "1.1.26-rc.17",
-  "source_sha": "df3fbb01929417416ff0a4da833b5f1278be1230",
+  "version": "1.1.26-rc.18",
+  "source_sha": "7a49825b210fbe2e85ba169f8c7665e86e7a9ed7",
   "notes": {
-    "fa": "حفظ مسیر GRE انتخاب‌شده هنگام افت متوسط بسته با گزارش‌های تازه دو سمت، تشخیص خطاهای تکراری و اولویت مسیر سالم جایگزین؛ بدون تغییر تنظیمات تانل.",
-    "en": "Retain existing degraded GRE routes only with fresh bilateral moderate-loss evidence; accept repeated loss observations, prefer healthy alternatives, and preserve tunnel configuration."
+    "fa": "توقف بازسازی مخرب خودکار TP27 و حفظ پایش سلامت؛ تعمیر دستی همچنان در اختیار مدیر است.",
+    "en": "Emergency monitor-only TP27 automatic repair guard. Preserve existing interfaces and real health telemetry; explicit administrator repair remains available."
   }
 }
