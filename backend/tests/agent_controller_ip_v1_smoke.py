@@ -40,7 +40,7 @@ def domain_route_regression(source):
             return SimpleNamespace(status_code=self.status)
     direct = Client("direct")
     domain = Client("domain")
-    scope = dict(asyncio=asyncio, httpx=httpx, API="https://192.0.2.42:2053",
+    scope = dict(asyncio=asyncio, httpx=httpx, NODE_ID=42, API="https://192.0.2.42:2053",
                  _CONTROLLER_DOMAIN_CLIENT=domain,
                  _CONTROLLER_DOMAIN_URL="https://panel.example.test")
     exec(compile(ast.Module(body=chosen, type_ignores=[]), "<domain-route>", "exec"), scope)
@@ -53,6 +53,9 @@ def domain_route_regression(source):
         before = len(calls)
         assert (await request(direct, "GET", url)).status_code == 404
         assert len(calls) == before + 1
+        heartbeat = scope["API"] + "/v1/nodes/42/heartbeat"
+        assert (await request(direct, "POST", heartbeat)).status_code == 200
+        assert [x[0] for x in calls[-2:]] == ["domain", "direct"]
         domain.error = httpx.ConnectError("unavailable")
         assert (await request(direct, "POST", url, json={"test": True})).status_code == 200
         assert [x[0] for x in calls[-2:]] == ["domain", "direct"]

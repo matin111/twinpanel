@@ -1212,7 +1212,7 @@ async def controller_domain_request(client, method, url, **kwargs):
 
     is_get = method.upper() == "GET"
     try:
-        return await asyncio.wait_for(
+        response = await asyncio.wait_for(
             _CONTROLLER_DOMAIN_CLIENT.request(
                 method, _CONTROLLER_DOMAIN_URL + suffix, **kwargs
             ),
@@ -1227,6 +1227,14 @@ async def controller_domain_request(client, method, url, **kwargs):
             client.request(method, url, **kwargs),
             timeout=12.0 if is_get else 5.0,
         )
+    # A CDN-generated 404 must never count as proof that the node was
+    # removed. Confirm heartbeat 404 using the original controller.
+    if (response.status_code == 404 and method.upper() == "POST"
+            and suffix == f"/v1/nodes/{NODE_ID}/heartbeat"):
+        return await asyncio.wait_for(
+            client.request(method, url, **kwargs), timeout=5.0,
+        )
+    return response
 
 
 async def http_request_retry(
