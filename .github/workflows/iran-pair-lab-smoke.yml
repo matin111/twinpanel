@@ -1,0 +1,16 @@
+name: Iran pair isolated lab smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ops/twintunnel-lab/iran_pair_lab.py'
+      - 'ops/twintunnel-lab/tests/test_iran_pair_lab.py'
+      - '.github/workflows/iran-pair-lab-smoke.yml'
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile ops/twintunnel-lab/iran_pair_lab.py
+      - run: python3 ops/twintunnel-lab/tests/test_iran_pair_lab.py
