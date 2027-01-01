@@ -32,7 +32,7 @@ def payment_detail_text(method_id, method, intent, renewal=False):
             "\n💳 شماره کارت:\n"
             f"<code>{escape(str(method.get('card_number') or '-'))}</code>\n"
             f"👤 صاحب کارت: <b>{escape(str(method.get('card_holder') or '-'))}</b>\n"
-            + (f"\nشماره شبا:\n<code>{escape(str(method['card_sheba']))}</code>\n" if method.get("card_sheba") else "")
+            + (f"\nشماره شبا:\n<code>{escape(str(method['card_sheba']))}</code>\n⚠️ <b>واریز به شماره شبا فقط از طریق سامانه پل (انتقال لحظه‌ای) انجام شود. از پایا و ساتنا استفاده نکنید.</b>\n" if method.get("card_sheba") else "")
             + "\nپس از واریز، تصویر رسید را ارسال کنید."
         )
     else:

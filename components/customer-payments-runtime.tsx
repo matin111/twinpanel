@@ -180,7 +180,7 @@ function CustomerPaymentsBody(){
             <small>{pick("فقط مبلغ دقیق بالا را واریز کنید؛ مبلغ رُند خودکار تأیید نمی‌شود.","Transfer the exact amount shown; rounded transfers cannot be auto-verified.")}</small>
             <div><span>{pick("شماره کارت","Card number")}</span><b dir="ltr">{currentMethod?.card_number||"—"}</b>{currentMethod?.card_number&&<button type="button" onClick={()=>void copy("card",currentMethod.card_number!)}>{copied==="card"?"✓":"⧉"}</button>}</div>
             <div><span>{pick("به نام","Card holder")}</span><b>{currentMethod?.card_holder||"—"}</b></div>
-            {currentMethod?.card_sheba&&<div><span>{pick("شماره شبا","IBAN")}</span><b dir="ltr" className="breakAll">{currentMethod.card_sheba}</b><button type="button" title={pick("کپی شماره شبا","Copy IBAN")} onClick={()=>void copy("sheba",currentMethod.card_sheba!)}>{copied==="sheba"?"✓":"⧉"}</button></div>}
+            {currentMethod?.card_sheba&&<div><span>{pick("شماره شبا","IBAN")}</span><b dir="ltr" className="breakAll">{currentMethod.card_sheba}</b><button type="button" title={pick("کپی شماره شبا","Copy IBAN")} onClick={()=>void copy("sheba",currentMethod.card_sheba!)}>{copied==="sheba"?"✓":"⧉"}</button></div>}{currentMethod?.card_sheba&&<div className="runtime-error" role="note"><strong>{pick("توجه: واریز به شماره شبا فقط از طریق سامانه پل (انتقال لحظه‌ای) انجام شود. از پایا و ساتنا استفاده نکنید.","Important: IBAN transfers must use the instant POL system only. Do not use PAYA or SATNA.")}</strong></div>}
           </>:<>
             {cryptoDiscount>0&&<>
               <div><span>{pick("قیمت کارت‌به‌کارت","Card price")}</span><b>{money(cryptoOriginal)}</b></div>
