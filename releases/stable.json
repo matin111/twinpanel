@@ -2,23 +2,23 @@
   "schema": 3,
   "product": "TwinPanel",
   "channel": "stable",
-  "version": "1.1.26-rc.12",
+  "version": "1.1.26-rc.13",
   "installable": true,
   "published": true,
-  "released_at": "2027-01-01T12:41:16Z",
+  "released_at": "2027-01-01T16:48:40Z",
   "repository_url": "https://github.com/matin111/twinpanel.git",
-  "source_sha": "d016e5e735de37a44476bb87b2d9195d454607ec",
+  "source_sha": "dd68bd373313981a8d473305a893697ec226580b",
   "github_url": "https://github.com/matin111/twinpanel",
   "license_required": false,
   "artifact": {
     "format": "twinpanel-prebuilt-v1",
     "arch": "x86_64",
-    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.12/twinpanel-1.1.26-rc.12-linux-x86_64.tar.gz",
-    "sha256": "5384718138851dea6ade70dba71b00ff910e2768fbe20ea3d77c0504369bbb71",
-    "size_bytes": 31666506
+    "url": "https://github.com/matin111/twinpanel/releases/download/v1.1.26-rc.13/twinpanel-1.1.26-rc.13-linux-x86_64.tar.gz",
+    "sha256": "8eb9a5ae4f2a311b4298b62dd531b93f3459ca546b322621866ff43764fd2a80",
+    "size_bytes": 31691111
   },
   "notes": {
-    "fa": "بررسی موازی محدود تانل‌ها، گزارش مستقل اعضای بدون مسیر سرویس و گزارش موازی اعضای انتخاب‌شده پس از تأیید مسیر، محدودیت زمانی ارسال گزارش، تشخیص افت بسته TP27، حفظ شروط انتشار مسیر و علامت ارتقای Agent.",
-    "en": "Bound Agent carrier probes and report concurrency, isolate report failures, report non-routed members early, retain route publication gates, measure TP27 packet loss and require Agent rollout marker."
+    "fa": "تفکیک گزارش سلامت تانل‌های سالم در صورت تأیید قوانین موجود، حفظ مسیریابی قبلی در هنگام خرابی مسیر دیگر، بدون تغییر پروتکل یا عبور ترافیک از مادر.",
+    "en": "Preserve verified healthy sibling health reports while route publication is deferred; keep existing no-write safety barrier and require V364 Agent marker."
   }
 }
