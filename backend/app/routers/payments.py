@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_UP
 import hashlib
 import json
+import re
 import secrets
 
 import httpx
@@ -127,6 +128,7 @@ class SettingsIn(BaseModel):
     card_enabled: bool | None = None
     card_number: str | None = None
     card_holder: str | None = None
+    card_sheba: str | None = None
 
     usdt_trc20_enabled: bool | None = None
     usdt_trc20_address: str | None = None
@@ -161,6 +163,7 @@ def payment_methods(
             "title": "کارت به کارت",
             "card_number": cfg.card_number,
             "card_holder": cfg.card_holder,
+            "card_sheba": cfg.card_sheba,
             "auto_verify":
                 bool(cfg.sms_auto_verify),
         })
@@ -953,6 +956,7 @@ def admin_payment_settings(
         "card_enabled": x.card_enabled,
         "card_number": x.card_number,
         "card_holder": x.card_holder,
+        "card_sheba": x.card_sheba,
         "usdt_trc20_enabled":
             x.usdt_trc20_enabled,
         "usdt_trc20_address":
@@ -987,6 +991,15 @@ def update_payment_settings(
     values = payload.model_dump(
         exclude_unset=True
     )
+
+    if "card_sheba" in values:
+        raw = (values["card_sheba"] or "").translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+        sheba = re.sub(r"[\s-]+", "", raw).upper()
+        if sheba and re.fullmatch(r"[0-9]{24}", sheba):
+            sheba = "IR" + sheba
+        if sheba and (not re.fullmatch(r"IR[0-9]{24}", sheba) or int(sheba[4:] + "1827" + sheba[2:4]) % 97 != 1):
+            raise HTTPException(status_code=422, detail="شماره شبای ایران معتبر نیست؛ شماره IR به همراه ۲۴ رقم را بررسی کنید.")
+        values["card_sheba"] = sheba or None
 
     for key, value in values.items():
         setattr(row, key, value)

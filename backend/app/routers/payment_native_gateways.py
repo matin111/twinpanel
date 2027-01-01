@@ -72,6 +72,7 @@ class NativeGatewaySettingsIn(BaseModel):
     card_enabled: bool | None = None
     card_number: str | None = None
     card_holder: str | None = None
+    card_sheba: str | None = None
 
     # Kept only for compatibility with older browsers. The method is always
     # forced off and is never returned from /methods.

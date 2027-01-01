@@ -10,7 +10,7 @@ import {useI18n} from "../lib/i18n";
 import {paymentDateTehran} from "../lib/payment-date-tehran";
 
 type Method={
-  id:string;title?:string;card_number?:string;card_holder?:string;address?:string;
+  id:string;title?:string;card_number?:string;card_holder?:string;card_sheba?:string|null;address?:string;
   rate_toman?:number;asset?:string;network?:string;rate_provider?:string|null;rate_updated_at?:string|null;
   crypto_discount_percent?:number;
 };
@@ -180,6 +180,7 @@ function CustomerPaymentsBody(){
             <small>{pick("فقط مبلغ دقیق بالا را واریز کنید؛ مبلغ رُند خودکار تأیید نمی‌شود.","Transfer the exact amount shown; rounded transfers cannot be auto-verified.")}</small>
             <div><span>{pick("شماره کارت","Card number")}</span><b dir="ltr">{currentMethod?.card_number||"—"}</b>{currentMethod?.card_number&&<button type="button" onClick={()=>void copy("card",currentMethod.card_number!)}>{copied==="card"?"✓":"⧉"}</button>}</div>
             <div><span>{pick("به نام","Card holder")}</span><b>{currentMethod?.card_holder||"—"}</b></div>
+            {currentMethod?.card_sheba&&<div><span>{pick("شماره شبا","IBAN")}</span><b dir="ltr" className="breakAll">{currentMethod.card_sheba}</b><button type="button" title={pick("کپی شماره شبا","Copy IBAN")} onClick={()=>void copy("sheba",currentMethod.card_sheba!)}>{copied==="sheba"?"✓":"⧉"}</button></div>}
           </>:<>
             {cryptoDiscount>0&&<>
               <div><span>{pick("قیمت کارت‌به‌کارت","Card price")}</span><b>{money(cryptoOriginal)}</b></div>

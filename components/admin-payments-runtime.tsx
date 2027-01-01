@@ -33,6 +33,7 @@ type PaymentSettings = {
   card_enabled: boolean;
   card_number: string;
   card_holder: string;
+  card_sheba?: string | null;
 
   usdt_trc20_enabled?: boolean;
   usdt_trc20_address?: string;
@@ -82,6 +83,7 @@ const defaultSettings: PaymentSettings = {
   card_enabled: false,
   card_number: "",
   card_holder: "",
+  card_sheba: "",
 
   usdt_trc20_enabled: false,
   usdt_trc20_address: "",
@@ -702,6 +704,19 @@ export function AdminPaymentsRuntime() {
 
               </label>
 
+
+              <label className="payField">
+                <span>{pick("شماره شبا (اختیاری)", "IBAN (optional)")}</span>
+                <input
+                  dir="ltr"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="IR•• •••• •••• •••• •••• •••• ••"
+                  value={settings.card_sheba || ""}
+                  onChange={event => setSettings(current => ({...current, card_sheba: event.target.value}))}
+                />
+                <small>{pick("شماره شبا با IR و ۲۴ رقم؛ برای حذف، خالی بگذارید.", "IR followed by 24 digits; leave blank to remove.")}</small>
+              </label>
 
               <label className="payField">
 

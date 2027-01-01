@@ -18,6 +18,7 @@ def ensure_payment_crypto_schema() -> None:
     """
 
     statements = (
+        "ALTER TABLE payment_settings ADD COLUMN IF NOT EXISTS card_sheba VARCHAR(26)",
         "ALTER TABLE payment_intents ADD COLUMN IF NOT EXISTS crypto_asset VARCHAR(16)",
         "ALTER TABLE payment_intents ADD COLUMN IF NOT EXISTS crypto_amount NUMERIC(28,8)",
         "ALTER TABLE payment_intents ADD COLUMN IF NOT EXISTS crypto_rate_toman BIGINT",

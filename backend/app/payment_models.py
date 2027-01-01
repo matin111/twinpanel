@@ -25,6 +25,9 @@ class PaymentSettings(Base):
     card_number: Mapped[str | None] = mapped_column(
         String(32), nullable=True
     )
+    card_sheba: Mapped[str | None] = mapped_column(
+        String(26), nullable=True
+    )
     card_holder: Mapped[str | None] = mapped_column(
         String(150), nullable=True
     )
