@@ -73,4 +73,24 @@ body=ast.get_source_segment(source,next(n for n in tree.body if getattr(n,"name"
 assert body.index("if not observed or bool(before.get") < body.index("carrier_mutation_started = True")
 assert body.index("if manager_repair and not carrier_mutation_started:") < body.index("if not failure_recorded:")
 assert 'if not manager_repair or carrier_mutation_started:' in body
+# V368: execute the actual locked entry point with no database or SSH
+# functions present. Automatic repair must return before either is touched.
+entry = next(n for n in tree.body if getattr(n, "name", None) == "_repair_tp27_locked")
+entry_scope = dict(Session=object, MARKER="TEST")
+exec(compile(ast.Module(body=[entry], type_ignores=[]), "<actual repair entry>", "exec"), entry_scope)
+for tid in (76, 81, 83, 84):
+    for source_name in ("manager", " MANAGER "):
+        out = asyncio.run(entry_scope["_repair_tp27_locked"](
+            tid, object(), force_rebuild=True, source=source_name))
+        assert out == {"ok": False, "changed": False, "suppressed": True,
+                       "reason": "automatic_rebuild_monitor_only"}
+# Explicit administrator repair still enters the original implementation.
+try:
+    asyncio.run(entry_scope["_repair_tp27_locked"](
+        76, object(), force_rebuild=True, source="api"))
+except NameError as exc:
+    assert "tunnel_nodes" in str(exc)
+else:
+    raise AssertionError("explicit repair unexpectedly suppressed")
+print("TP27_AUTO_REBUILD_MONITOR_ONLY_V368=PASS")
 print("TP27_MANAGEMENT_OBSERVATION_GUARD_V362=PASS")

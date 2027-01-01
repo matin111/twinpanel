@@ -411,6 +411,19 @@ async def _repair_tp27_locked(
     force_rebuild: bool,
     source: str,
 ) -> dict:
+    # TWINPANEL_TP27_AUTO_REBUILD_MONITOR_ONLY_V368
+    # Emergency production safety: the legacy automatic repair iterates
+    # destructive profiles and deletes both interfaces if qualification fails.
+    # Preserve the last installed carrier. Keep real health reporting and
+    # explicit administrator repair separate from this automatic worker.
+    if str(source or "").strip().lower() == "manager":
+        print(
+            f"{MARKER}_AUTO_REBUILD_SUPPRESSED_V368 tunnel={int(tunnel_id)} "
+            "policy=monitor_only carrier_mutation=0",
+            flush=True,
+        )
+        return {"ok": False, "changed": False, "suppressed": True,
+                "reason": "automatic_rebuild_monitor_only"}
     tunnel, iran, exit_node = tunnel_nodes(db, int(tunnel_id))
     row = _tp27_row(db, int(tunnel_id))
     if row is None:
@@ -910,7 +923,7 @@ async def reconciler_loop() -> None:
         f"recovery_threshold={RECOVERY_THRESHOLD} "
         f"cooldown={REPAIR_COOLDOWN_SECONDS}s "
         f"max_healthy_loss={MAX_HEALTHY_PACKET_LOSS_PCT:.1f}% "
-        f"stability_revision={STABILITY_REVISION}",
+        f"stability_revision={STABILITY_REVISION} auto_rebuild=monitor_only_v368",
         flush=True,
     )
 
