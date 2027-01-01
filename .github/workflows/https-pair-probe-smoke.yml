@@ -1,0 +1,16 @@
+name: HTTPS pair probe smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ops/twintunnel-lab/https_pair_probe.py'
+      - 'ops/twintunnel-lab/tests/test_https_pair_probe.py'
+      - '.github/workflows/https-pair-probe-smoke.yml'
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile ops/twintunnel-lab/https_pair_probe.py
+      - run: python3 ops/twintunnel-lab/tests/test_https_pair_probe.py
