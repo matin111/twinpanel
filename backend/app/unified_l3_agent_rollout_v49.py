@@ -28,7 +28,7 @@ _AGENT_MARKER = "TWINPANEL_UNIFIED_L3_AGENT_V49"
 # A newer candidate-registry plugin changes _AGENT_MARKER to its own version.
 # Additive feature markers must never be overwritten by that assignment:
 # otherwise Agent rollout falsely reports old nodes as current.
-_AGENT_REQUIRED_MARKERS: set[str] = set()
+_AGENT_REQUIRED_MARKERS: set[str] = {"TWINPANEL_AGENT_HEALTH_SCHEDULING_V363"}
 
 
 def _marker_probe_command(*, verify_service: bool = False) -> str:

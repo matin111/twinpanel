@@ -1669,7 +1669,7 @@ async def heartbeat_loop(client):
             print(
                 (
                     "[TwinPanel] heartbeat ERROR: "
-                    f"{exc}"
+                    f"type={type(exc).__name__}"
                 ),
                 flush=True,
             )
@@ -1694,7 +1694,7 @@ async def tunnel_loop(client):
             print(
                 (
                     "[TwinPanel] tunnel reconcile "
-                    f"ERROR: {exc}"
+                    f"ERROR: type={type(exc).__name__}"
                 ),
                 flush=True,
             )

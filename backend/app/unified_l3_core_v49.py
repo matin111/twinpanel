@@ -101,12 +101,16 @@ def unified_l3_carrier_probe(item):
                 None,
             )
 
+    # TWINPANEL_AGENT_HEALTH_SCHEDULING_V363
+    # Match the TP27 manager's measured loss gate; do not accept just one reply.
+    tp27 = str(item.get("active_transport") or "").lower() == "tp27_fast"
     code, output = run([
+        "env", "LC_ALL=C",
         "ping",
         "-I",
         interface,
         "-c",
-        "3",
+        "5" if tp27 else "3",
         "-W",
         "1",
         "-i",
@@ -118,6 +122,16 @@ def unified_l3_carrier_probe(item):
         r"=\s*[\d.]+/([\d.]+)/",
         output,
     )
+
+    if tp27:
+        loss = re.search(r"([\d.]+)%\s*packet loss", output)
+        if loss is None or float(loss.group(1)) > 20.0:
+            return (
+                False,
+                f"unified_l3_peer_loss:{interface}:{peer_ip}:"
+                f"{loss.group(1) if loss else 'unknown'}%"[:900],
+                None,
+            )
 
     if code != 0 or not match:
         return (
@@ -168,8 +182,34 @@ async def reconcile_tunnels(client):
         )
 
     runtime_results = {}
+    probe_slots = asyncio.Semaphore(4)
+    report_slots = asyncio.Semaphore(3)
+    wireguard_lock = asyncio.Lock()
 
-    for item in items:
+    async def report_safely(item, current, last_error):
+        tunnel_id = int(item["id"])
+        async with report_slots:
+            try:
+                # Limit the entire request/retry window, not just one attempt.
+                # A failed report cannot abort reporting for another tunnel.
+                await asyncio.wait_for(
+                    report(
+                        client, tunnel_id, current["public_key"],
+                        current["selected"], current["endpoint_ok"],
+                        current["tunnel_ok"], current["latency"], last_error,
+                    ),
+                    timeout=14.0,
+                )
+            except Exception as exc:
+                response = getattr(exc, "response", None)
+                status = getattr(response, "status_code", None)
+                print(
+                    f"[TwinPanel] HEALTH_REPORT_V363 ERROR tunnel={tunnel_id} "
+                    f"type={type(exc).__name__} http_status={status}",
+                    flush=True,
+                )
+
+    async def probe_one(item):
 
         public_key = None
         selected = None
@@ -245,38 +285,40 @@ async def reconcile_tunnels(client):
 
             elif "wireguard" in candidates:
 
-                public_key = await asyncio.to_thread(
-                    ensure_keypair, item["id"]
-                )
-
-                ok, err = await asyncio.to_thread(
-                    configure_wireguard, item
-                )
-
-                if ok:
-                    selected = "wireguard"
-
-                    await asyncio.sleep(
-                        0.6
+                # Legacy WireGuard configuration mutates interfaces; keep it serialized.
+                async with wireguard_lock:
+                    public_key = await asyncio.to_thread(
+                        ensure_keypair, item["id"]
                     )
 
-                    latency = await asyncio.to_thread(
-                        ping_ms, item["peer_tunnel_ip"]
+                    ok, err = await asyncio.to_thread(
+                        configure_wireguard, item
                     )
 
-                    tunnel_ok = (
-                        latency is not None
-                    )
+                    if ok:
+                        selected = "wireguard"
 
-                    endpoint_ok = tunnel_ok
-
-                    if not tunnel_ok:
-                        last_error = (
-                            "wireguard_peer_unreachable"
+                        await asyncio.sleep(
+                            0.6
                         )
 
-                else:
-                    last_error = err
+                        latency = await asyncio.to_thread(
+                            ping_ms, item["peer_tunnel_ip"]
+                        )
+
+                        tunnel_ok = (
+                            latency is not None
+                        )
+
+                        endpoint_ok = tunnel_ok
+
+                        if not tunnel_ok:
+                            last_error = (
+                                "wireguard_peer_unreachable"
+                            )
+
+                    else:
+                        last_error = err
 
             if selected is None:
                 selected = (
@@ -287,9 +329,7 @@ async def reconcile_tunnels(client):
 
         except Exception as exc:
 
-            last_error = str(
-                exc
-            )[:900]
+            last_error = f"carrier_probe_exception:{type(exc).__name__}"[:900]
 
         runtime_results[int(item["id"])] = {
             "public_key": public_key,
@@ -299,6 +339,19 @@ async def reconcile_tunnels(client):
             "latency": latency,
             "last_error": last_error,
         }
+
+    early_reports = []
+
+    async def probe_bounded(item):
+        async with probe_slots:
+            await probe_one(item)
+        if not (item.get("service_routes") or []):
+            current = runtime_results[int(item["id"])]
+            early_reports.append(asyncio.create_task(
+                report_safely(item, current, current["last_error"])
+            ))
+
+    await asyncio.gather(*(probe_bounded(item) for item in items))
 
     # V49 phase 2: before changing any service rule, verify the actual route
     # interface and peer used by every selected service tunnel. If a failover
@@ -312,16 +365,22 @@ async def reconcile_tunnels(client):
 
     route_probe_errors = {}
 
-    for item in routed_items:
-        ok, error, route_latency = await asyncio.to_thread(
-            unified_l3_carrier_probe, item
-        )
+    async def probe_route(item):
+        async with probe_slots:
+            try:
+                ok, error, route_latency = await asyncio.to_thread(
+                    unified_l3_carrier_probe, item
+                )
+            except Exception as exc:
+                ok, error, route_latency = (
+                    False, f"route_probe_exception:{type(exc).__name__}", None
+                )
 
         if not ok:
             route_probe_errors[int(item["id"])] = (
                 error or "unified_l3_not_ready"
             )
-            continue
+            return
 
         current = runtime_results.get(
             int(item["id"])
@@ -332,6 +391,16 @@ async def reconcile_tunnels(client):
             current["tunnel_ok"] = True
             if route_latency is not None:
                 current["latency"] = route_latency
+            # A newer successful probe of the same selected TP27 carrier
+            # supersedes its earlier failed read-only probe in this pass.
+            if (
+                current["selected"] == "tp27_fast"
+                and item.get("active_transport") == "tp27_fast"
+                and str(current["last_error"] or "").startswith("unified_l3_peer_")
+            ):
+                current["last_error"] = None
+
+    await asyncio.gather(*(probe_route(item) for item in routed_items))
 
     if route_probe_errors:
         routing_ok = False
@@ -351,9 +420,12 @@ async def reconcile_tunnels(client):
         )
 
     else:
-        routing_ok, routing_error = await asyncio.to_thread(
-            reconcile_service_routing, items
-        )
+        try:
+            routing_ok, routing_error = await asyncio.to_thread(
+                reconcile_service_routing, items
+            )
+        except Exception as exc:
+            routing_ok, routing_error = False, f"route_commit_exception:{type(exc).__name__}"
 
         if not routing_ok:
             print(
@@ -368,10 +440,9 @@ async def reconcile_tunnels(client):
                 flush=True,
             )
 
-    # V49 phase 3: report after carrier + route convergence. Only the selected
-    # service tunnel inherits a service-routing failure; standby members remain
-    # valid failover candidates.
-    for item in items:
+    # V49 phase 3: report routed members only after carrier + route convergence.
+    # Unrouted observations are already being delivered independently.
+    async def report_routed(item):
         tunnel_id = int(item["id"])
         current = runtime_results.get(
             tunnel_id,
@@ -411,16 +482,12 @@ async def reconcile_tunnels(client):
                 else message
             )[:900]
 
-        await report(
-            client,
-            tunnel_id,
-            current["public_key"],
-            current["selected"],
-            current["endpoint_ok"],
-            current["tunnel_ok"],
-            current["latency"],
-            last_error,
-        )
+        await report_safely(item, current, last_error)
+
+    await asyncio.gather(
+        *early_reports,
+        *(report_routed(item) for item in routed_items),
+    )
 '''
 
 
