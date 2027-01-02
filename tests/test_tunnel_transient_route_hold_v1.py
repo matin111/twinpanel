@@ -120,5 +120,103 @@ class GrePartialLossTests(unittest.TestCase):
         self.assertFalse(self.eligible())
 
 
+class TP27ControlGapTests(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace as NS
+        self.now = datetime(2027, 1, 2, 0, 0, 0)
+        self.tunnel = NS(is_active=True, mode="manual", active_transport="tp27_fast",
+                         preferred_transport="tp27_fast", iran_node_id=43, exit_node_id=25,
+                         last_switch_at=self.now-timedelta(days=2))
+        self.member = NS(enabled=True, transport="tp27_fast", status="offline")
+        self.nodes = [NS(id=i, retired_at=None, is_mother=False, status=status)
+                      for i,status in ((43,"offline"),(25,"online"))]
+        self.states = [
+            NS(node_id=43, updated_at=self.now-timedelta(hours=3),
+               selected_transport="tp27_fast", endpoint_reachable=False,
+               tunnel_reachable=False, last_error="stale_report:last_good"),
+            NS(node_id=25, updated_at=self.now-timedelta(seconds=10),
+               selected_transport="tp27_fast", endpoint_reachable=True,
+               tunnel_reachable=True, last_error=None)]
+        ns = {"_TUNNEL_REPORT_STALE_SECONDS":60,
+              "_TP27_STALE_LAST_GOOD":"stale_report:last_good"}
+        for name in ("_tp27_expired_report_error", "_tp27_control_gap_route_eligible"):
+            fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                      and node.name == name)
+            exec(compile(ast.Module(body=[fn], type_ignores=[]), str(SOURCE), "exec"), ns)
+        self.check = ns["_tp27_control_gap_route_eligible"]
+        self.expire = ns["_tp27_expired_report_error"]
+
+    def eligible(self):
+        return self.check(tunnel=self.tunnel, member=self.member, nodes=self.nodes,
+                          states=self.states, now=self.now)
+
+    def test_hours_of_management_outage_with_live_exit(self):
+        self.assertTrue(self.eligible())
+        self.states[0].updated_at = self.now-timedelta(days=1)
+        self.assertTrue(self.eligible())
+
+    def test_stale_exit_or_explicit_negative_not_retained(self):
+        self.states[1].updated_at = self.now-timedelta(seconds=61)
+        self.assertFalse(self.eligible())
+        self.states[1].updated_at = self.now
+        self.states[1].last_error = "unified_l3_peer_loss:tp2783:10.253.1.77:100%"
+        self.assertFalse(self.eligible())
+        self.states[1].last_error = None
+        self.states[1].tunnel_reachable = False
+        self.assertFalse(self.eligible())
+
+    def test_unknown_legacy_stale_report_is_not_proof(self):
+        self.states[0].last_error = "stale_report"
+        self.assertFalse(self.eligible())
+        self.states[0].last_error = "unified_l3_interface_down"
+        self.assertFalse(self.eligible())
+
+    def test_new_switch_and_admin_disable_fail_closed(self):
+        self.tunnel.last_switch_at = self.now-timedelta(minutes=1)
+        self.assertFalse(self.eligible())
+        self.tunnel.last_switch_at = self.now-timedelta(days=2)
+        self.tunnel.is_active = False
+        self.assertFalse(self.eligible())
+        self.tunnel.is_active = True
+        self.member.enabled = False
+        self.assertFalse(self.eligible())
+        self.member.enabled = True
+        self.nodes[0].status = "maintenance"
+        self.assertFalse(self.eligible())
+
+    def test_wrong_transport_retired_and_future_observations(self):
+        self.states[1].selected_transport = "wireguard"
+        self.assertFalse(self.eligible())
+        self.states[1].selected_transport = "tp27_fast"
+        self.states[1].updated_at = self.now+timedelta(seconds=1)
+        self.assertFalse(self.eligible())
+        self.states[1].updated_at = self.now
+        self.nodes[0].retired_at = self.now
+        self.assertFalse(self.eligible())
+
+    def test_watchdog_receipt_preserves_only_actual_positive_report(self):
+        iran = self.states[0]
+        self.assertEqual(self.expire(iran), "stale_report:last_good")
+        iran.last_error = None
+        iran.endpoint_reachable = True
+        iran.tunnel_reachable = True
+        self.assertEqual(self.expire(iran), "stale_report:last_good")
+        self.assertTrue(self.eligible())
+        iran.last_error = "peer_ping_failed"
+        self.assertEqual(self.expire(iran), "stale_report")
+        iran.last_error = None
+        iran.tunnel_reachable = False
+        self.assertEqual(self.expire(iran), "stale_report")
+
+    def test_retention_before_old_restart_and_age_gates(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        election = source.split("def _select_service_route_tunnel_ids(",1)[1]
+        self.assertLess(election.index("_tp27_control_gap_route_eligible("),
+                        election.index("if not 0 <= age <= 300"))
+        self.assertIn("and len(members) == 1", election)
+        self.assertIn("expired_error = _tp27_expired_report_error(state)", source)
+        self.assertIn("invalid_agent_stale_receipt", source)
+
+
 if __name__ == "__main__":
     unittest.main()

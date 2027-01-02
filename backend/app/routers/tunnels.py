@@ -969,6 +969,78 @@ def _gre_partial_loss_hold_eligible(
     return partial
 
 
+# TWINPANEL_CONTROL_PLANE_ROUTE_RETENTION_V369
+# The watchdog's stale flag is not an observation of carrier failure. Keep
+# a distinct receipt only for a genuinely healthy last TP27 observation.
+_TP27_STALE_LAST_GOOD = "stale_report:last_good"
+
+
+def _tp27_expired_report_error(state):
+    if str(state.selected_transport or "").strip().lower() == "tp27_fast":
+        if state.last_error == _TP27_STALE_LAST_GOOD:
+            return _TP27_STALE_LAST_GOOD
+        if state.endpoint_reachable and state.tunnel_reachable and not state.last_error:
+            return _TP27_STALE_LAST_GOOD
+    return "stale_report"
+
+
+def _tp27_control_gap_route_eligible(*, tunnel, member, nodes, states, now):
+    """Retain a proven manual TP27 path while Iran telemetry is unavailable.
+
+    The fresh exit peer must still prove round-trip carrier reachability.
+    The Iran receipt must be genuinely positive and from this same cutover,
+    not merely an old timestamp or a watchdog-generated generic stale flag.
+    This does not certify fresh Iran-side routing or modify health status.
+    """
+    if not (
+        tunnel.is_active
+        and str(tunnel.mode or "").strip().lower() == "manual"
+        and tunnel.active_transport == "tp27_fast"
+        and tunnel.preferred_transport == "tp27_fast"
+        and tunnel.last_switch_at is not None
+        and member is not None
+        and member.enabled
+        and member.transport == "tp27_fast"
+        and str(member.status or "").lower() in {"online", "offline", "degraded"}
+    ):
+        return False
+    expected = (int(tunnel.iran_node_id), int(tunnel.exit_node_id))
+    if len(set(expected)) != 2 or len(nodes) != 2 or len(states) != 2:
+        return False
+    by_node = {int(node.id): node for node in nodes}
+    by_state = {int(state.node_id): state for state in states}
+    if set(by_node) != set(expected) or set(by_state) != set(expected):
+        return False
+    for node in nodes:
+        if node.retired_at is not None or getattr(node, "is_mother", False):
+            return False
+        if str(getattr(node.status, "value", node.status)).lower() == "maintenance":
+            return False
+    iran, exit_peer = (by_state[node_id] for node_id in expected)
+    for state in (iran, exit_peer):
+        if (
+            state.selected_transport != "tp27_fast"
+            or state.updated_at is None
+            or not tunnel.last_switch_at <= state.updated_at <= now
+        ):
+            return False
+    iran_age = (now - iran.updated_at).total_seconds()
+    exit_age = (now - exit_peer.updated_at).total_seconds()
+    if not (iran_age > _TUNNEL_REPORT_STALE_SECONDS
+            and 0 <= exit_age <= _TUNNEL_REPORT_STALE_SECONDS):
+        return False
+    iran_last_good = (
+        iran.last_error == _TP27_STALE_LAST_GOOD
+        or (iran.endpoint_reachable and iran.tunnel_reachable and not iran.last_error)
+    )
+    return bool(
+        iran_last_good
+        and exit_peer.endpoint_reachable
+        and exit_peer.tunnel_reachable
+        and not exit_peer.last_error
+    )
+
+
 _service_route_selected: dict[
     tuple[int, int],
     int,
@@ -1128,7 +1200,7 @@ def _select_service_route_tunnel_ids(
                     == "online"
                 )
 
-                if aggregate_online and member_online:
+                if candidate.is_active and aggregate_online and member_online:
                     manager_usable.append(candidate)
 
             if manager_usable:
@@ -1196,11 +1268,6 @@ def _select_service_route_tunnel_ids(
                 # route: only a currently ONLINE physical transport may
                 # seed selection. An existing route can survive a brief
                 # member status lapse if its last good probe is recent.
-                if (
-                    current_id is None
-                    and str(active_member.status or "").lower() != "online"
-                ):
-                    continue
                 healthy_at = active_member.last_healthy_at
                 age = (
                     (now - healthy_at).total_seconds()
@@ -1211,6 +1278,43 @@ def _select_service_route_tunnel_ids(
                     .filter(TunnelPeerState.tunnel_id == int(candidate.id))
                     .all()
                 )
+                # A stale Iran management report is not a failed GRE path.
+                # A durable last-good receipt plus current exit round-trip
+                # evidence can retain this same accepted manual path across
+                # API restarts. Never elect another member in this branch.
+                if (
+                    active_name == "tp27_fast"
+                    and len(members) == 1
+                    and (current_id is None or int(candidate.id) == int(current_id))
+                    and _tp27_control_gap_route_eligible(
+                        tunnel=candidate,
+                        member=active_member,
+                        nodes=[
+                            node for node in (
+                                db.get(Node, int(candidate.iran_node_id)),
+                                db.get(Node, int(candidate.exit_node_id)),
+                            ) if node is not None
+                        ],
+                        states=states,
+                        now=now,
+                    )
+                ):
+                    _service_route_selected[key] = int(candidate.id)
+                    _service_route_unusable_since.pop(key, None)
+                    selected_ids.add(int(candidate.id))
+                    grace_selected = True
+                    print(
+                        "[TunnelFailover] CONTROL_GAP_ROUTE_RETAIN_V369 "
+                        f"pair={key[0]}->{key[1]} route={candidate.id} "
+                        "iran_report_stale=1 exit_report_fresh=1",
+                        flush=True,
+                    )
+                    break
+                if (
+                    current_id is None
+                    and str(active_member.status or "").lower() != "online"
+                ):
+                    continue
                 # No healthy alternative: retain existing forwarding while
                 # BOTH peers continue to prove moderate/live reachability.
                 # No time-based extension of stale or absent observations.
@@ -1949,10 +2053,11 @@ def _tunnel_watchdog_scan() -> list[tuple[int, str]]:
                 ):
                     # Preserve updated_at so the original report
                     # age remains visible for diagnostics.
+                    expired_error = _tp27_expired_report_error(state)
                     state.endpoint_reachable = False
                     state.tunnel_reachable = False
                     state.latency_ms = None
-                    state.last_error = "stale_report"
+                    state.last_error = expired_error
 
                     reasons.append(
                         f"node={node_id}:stale:"
@@ -4212,7 +4317,11 @@ def report_tunnel_peer(
     state.endpoint_reachable = payload.endpoint_reachable
     state.tunnel_reachable = payload.tunnel_reachable
     state.latency_ms = payload.latency_ms
-    state.last_error = payload.last_error
+    state.last_error = (
+        "invalid_agent_stale_receipt"
+        if payload.last_error == _TP27_STALE_LAST_GOOD
+        else payload.last_error
+    )
     state.updated_at = datetime.utcnow()
 
     peer_node_id = tunnel.exit_node_id if node_id == tunnel.iran_node_id else tunnel.iran_node_id

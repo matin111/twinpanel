@@ -440,7 +440,7 @@ export function LegacyNodesRuntimePage(){
           </select>
           <span className="node-list-filter-summary" aria-live="polite">{filterLabels[filter]} · {filtered.length.toLocaleString("fa-IR")}</span>
         </div>
-        <div className="table"><table><thead><tr><th>{pick("نود","Node")}</th><th>{pick("نوع","Type")}</th><th>IP</th><th>{pick("وضعیت","Status")}</th><th>{pick("کل کاربران","Total users")}</th><th>{pick("مصرف ثبت‌شده","Recorded usage")}</th><th>{pick("پورت‌های تنظیم‌شده","Configured ports")}</th><th>{pick("عملیات","Actions")}</th></tr></thead>
+        <div className="table"><table><thead><tr><th>{pick("نود","Node")}</th><th>{pick("نوع","Type")}</th><th>IP</th><th>{pick("ارتباط مدیریتی","Management link")}</th><th>{pick("کل کاربران","Total users")}</th><th>{pick("مصرف ثبت‌شده","Recorded usage")}</th><th>{pick("پورت‌های تنظیم‌شده","Configured ports")}</th><th>{pick("عملیات","Actions")}</th></tr></thead>
           <tbody>{filtered.map(node=>{
             const stats=overviewAvailable?overview[node.id]:undefined;
             const currentStatus=statusOf(node);
@@ -448,7 +448,7 @@ export function LegacyNodesRuntimePage(){
               <td><b>{node.name}</b></td>
               <td>{roleOf(node)}</td>
               <td dir="ltr">{node.public_ip||"—"}</td>
-              <td><Badge tone={tone(currentStatus)}>{currentStatus||"—"}</Badge></td>
+              <td><Badge tone={tone(currentStatus)}>{currentStatus||"—"}</Badge>{currentStatus==="offline"?<small style={{display:"block"}}>{pick("وضعیت تانل‌ها جداگانه بررسی شود","Check tunnel health separately")}</small>:null}</td>
               <td><b className="node-metric-value">{stats?.users_total===undefined?"—":stats.users_total.toLocaleString("fa-IR")}</b></td>
               <td><b className="node-metric-value" dir="ltr">{bytes(stats?.traffic_bytes)}</b></td>
               <td><b className="node-metric-value">{stats?.ports_total===undefined?"—":stats.ports_total.toLocaleString("fa-IR")}</b></td>
